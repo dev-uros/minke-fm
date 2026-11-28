@@ -154,7 +154,7 @@ privacy (https://minkefm.fifthguild.com/privacy/) su živi. App Store ID: 682722
 |---|---|---|---|
 | App Store | 1.0.0 (11), samo iPhone | Waiting for Review | **ručno**: posle odobrenja klikni *Release this version* |
 | Google Play | 1.0.0 (1011) | Changes in review | **sam**, čim Google odobri (Managed publishing nije moglo pre prve objave) |
-| Mac App Store | 1.0.0 (1), universal | Waiting for Review (poslato 2026-11-24) | **ručno** |
+| Mac App Store | 1.0.0 (1), universal | **Odobreno 2026-11-29** (poslato 2026-11-24) | **ručno** – pustiti u App Store Connectu |
 
 **2026-11-24:** iOS 1.0.0 je odobren ("Ready for Distribution"). Mac verzija je dodata kao
 platforma u isti App Store Connect zapis: sandbox (`src-tauri/macos/Entitlements.plist`),
@@ -206,3 +206,35 @@ je na commitu 1.0.0 (iOS 11); Android je posle toga morao na 1010 (16 KB poravna
   `skipDeadStation` iz `useStream.ts` (indeksi posle `splice`).
 - [ ] **CSP** – `"csp": null` u `src-tauri/tauri.conf.json`; postaviti pre deljenja aplikacije.
 - [ ] **Auto-update** (`tauri-plugin-updater`) – samo ako aplikacija ide drugima.
+
+## 6. Promocija (start 2026-11-27, 8 downloada)
+
+Pravilo: jedno mesto po jedno, ne više istog dana (pravila protiv cross-posta), i odgovarati na
+komentare prvih par sati. Slika sa svih 5 dekova: `store/promo/minkefm-decks.png`.
+
+### Objavljeno
+| Datum | Gde | Šta | Napomena |
+|---|---|---|---|
+| 2026-11-27 | r/droidappshowcase | Android, flair Promo, slika 5 dekova | 1 objava nedeljno; repost u r/ShowYourApp, r/promoteMyApp, r/ShowMeYourApps preskočen |
+| 2026-11-27 | AlternativeTo | Android, iPhone, Linux; Fifth Guild; 4 slike; 6 alternativa (TuneIn, Radio Garden, Transistor, radio.net, myTuner, Goodvibes) | Normal queue (može mesecima); prioritet $25 / $35 nije plaćen. Kad prođe Mac review: dodati Mac platformu |
+| 2026-11-27 | r/linuxmint | Linux (.deb/rpm/AppImage), flair Discussion, desktop slika bez macOS trake (`store/promo/linuxmint-deck.png`) | Bez licence u repou: ne pisati „open source“, nego „source available“. Prazan prozor → `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
+
+### Na redu
+- [ ] **r/macapps** – Mac review prošao 2026-11-29; objaviti kad je app pušten i vidljiv u Mac App Storeu.
+- [ ] **r/InternetRadio** – mala, ali tačno ciljana publika. Restricted: zahtev za članstvo poslat 2026-11-27, čeka odobrenje.
+- [ ] **r/lofi** – petlje od 12 s: `store/promo/backdrops/lofi-*.mp4|gif` (kišni prozor, noćni sto, noćni voz).
+- [ ] **r/PixelArt** – `store/promo/backdrops/montage-12-scenes.mp4|gif` (12 scena × 2,5 s) ili `all-scenes-grid.png` (54 scene). Na r/PixelArt se objavljuje sopstveni rad, pa naglasak na crtežu (proceduralni canvas, 320×180), app tek u komentaru.
+- [ ] **r/iosapps** – komentar u App Shelf Megathread za DECEMBAR, među prvima 1. decembra (top 3 na kraju meseca dobijaju glavni feed). Glavni feed najranije ~2026-12-24 (app 30+ dana u storeu, nalog 90+ dana, 300+ karme, PCP sekcija, pricing flair, 1 objava / 30 dana). Tekst piše Uroš sam: AI-pisane objave se brišu (pravilo 6).
+- [ ] **r/linux** – Linux verzija; posle r/linuxmint, najbolje kad repo dobije licencu i app bude na Flathubu (publika stroga prema samopromociji i zatvorenom kodu).
+- [ ] **r/SideProject**, **r/tauri** – priča „jedna aplikacija na 5 platformi".
+- [ ] **r/serbia**, **r/programiranje** – domaća publika.
+- [ ] **r/ShowMeYourApps** – za par dana, posebna objava (ne repost).
+- [ ] **Show HN** – posle Mac App Store verzije. Kao tehnička priča (Tauri na 5 platformi, ICY relay, "correct or nothing" naslovi), ne reklama. Uroš piše tekst. Utorak–četvrtak ujutru po US vremenu.
+- ~~Product Hunt~~ – preskočeno: preplavljeno AI/SaaS launchevima, ne isplati se za besplatnu radio aplikaciju.
+- [ ] **Flathub** – vidi 4F; najveći doseg za Linux.
+- [ ] **awesome-mac** (jaywcjlove, 119K zvezdica, prima freeware) – kad Mac izađe. Awesome-Linux-Software je arhiviran (maj 2026, zbog self-promo), forkovi imaju <60 zvezdica; awesome-linuxaudio je za pro produkciju; awesome-tauri više nema sekciju za aplikacije.
+- [ ] **It's FOSS / OMG! Ubuntu** – mejl kad bude na Flathubu.
+- [ ] **TikTok / Reels / Shorts** – 10–15 s: scena + muzika.
+- [ ] **Ocene u prodavnicama** – 5–10 prijatelja na Play i App Store.
+- [ ] **LinkedIn / lični profili** – kratka objava sa slikom dekova.
+- [ ] **Startit** (startit.rs) – domaći tech portal i forum.

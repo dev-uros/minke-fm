@@ -220,7 +220,9 @@ komentare prvih par sati. Slika sa svih 5 dekova: `store/promo/minkefm-decks.png
 | 2026-11-27 | r/linuxmint | Linux (.deb/rpm/AppImage), flair Discussion, desktop slika bez macOS trake (`store/promo/linuxmint-deck.png`) | Bez licence u repou: ne pisati „open source“, nego „source available“. Prazan prozor → `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
 
 ### Na redu
-- [ ] **r/macapps** – Mac review prošao 2026-11-29; objaviti kad je app pušten i vidljiv u Mac App Storeu.
+- [ ] **r/macapps** – Mac je u prodavnici od 2026-11-29, nacrt u `store/promo/macapps.md`. Glavni feed traži 200+ karme i nalog star 60+ dana, plus PCP + Trust labele (pravilo 6). Na dan 2026-11-29 nalog ima 18 karme, pa glavni feed za sad ne može.
+  - Za sad: unos u **The App Pile** (jedan unos mesečno; top 3 meseca idu i u glavni feed), početkom meseca kao i r/iosapps.
+  - Karma: iskreni, korisni komentari na r/macapps, r/linuxmint i u temama o muzici i radiju. Kad karma pređe 200: prvo odobrenje za objavljivanje (pravilo 7), pa objava u glavnom feedu. Jedna objava na 30 dana, računa se i uklonjena.
 - [ ] **r/InternetRadio** – mala, ali tačno ciljana publika. Restricted: zahtev za članstvo poslat 2026-11-27, čeka odobrenje.
 - [ ] **r/lofi** – petlje od 12 s: `store/promo/backdrops/lofi-*.mp4|gif` (kišni prozor, noćni sto, noćni voz).
 - [ ] **r/PixelArt** – `store/promo/backdrops/montage-12-scenes.mp4|gif` (12 scena × 2,5 s) ili `all-scenes-grid.png` (54 scene). Na r/PixelArt se objavljuje sopstveni rad, pa naglasak na crtežu (proceduralni canvas, 320×180), app tek u komentaru.

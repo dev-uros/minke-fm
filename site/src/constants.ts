@@ -4,7 +4,7 @@ export const NAME = 'MinkeFM'
 
 export const TAGLINE = 'Radio from everywhere, on a deck you can hold'
 
-export const DESCRIPTION = 'Internet radio from 172 genres and nearly 200 countries, played on a cassette deck, a transistor, a turntable, a hi-fi tuner or a pocket LCD. Free for iPhone, Android and Linux, with no account and no ads.'
+export const DESCRIPTION = 'Internet radio from 172 genres and nearly 200 countries, played on a cassette deck, a transistor, a turntable, a hi-fi tuner or a pocket LCD. Free for iPhone, Android, Mac and Linux, with no account and no ads.'
 
 /** Where to write about the app, the site and what is kept. */
 export const CONTACT = 'uros.minic@fifthguild.com'
@@ -16,6 +16,8 @@ export const CONTACT = 'uros.minic@fifthguild.com'
 export const STORES = {
   appStore: 'https://apps.apple.com/app/id6827227577',
   googlePlay: 'https://play.google.com/store/apps/details?id=com.fifthguild.minkefm',
+  /** The same App Store record as the iPhone app; the parameter opens its Mac page. */
+  macAppStore: 'https://apps.apple.com/app/id6827227577?platform=mac',
 }
 
 /** The App Store id, for Safari's smart app banner on iPhone. */

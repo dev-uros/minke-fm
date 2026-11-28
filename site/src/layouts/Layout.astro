@@ -30,14 +30,14 @@ const og = new URL(ogImage.src, Astro.site)
 
 const app = {
   '@context': 'https://schema.org',
-  '@type': 'MobileApplication',
+  '@type': 'SoftwareApplication',
   'name': NAME,
   description,
   'applicationCategory': 'MultimediaApplication',
-  'operatingSystem': 'iOS, Android',
+  'operatingSystem': 'iOS, Android, macOS, Linux',
   'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'USD' },
   'publisher': { '@type': 'Organization', 'name': 'Fifth Guild', 'email': CONTACT },
-  'sameAs': Object.values(STORES).filter(Boolean),
+  'sameAs': [STORES.appStore, STORES.googlePlay],
 }
 
 // Only the ids and colours go to the browser: enough to put the saved skin on before the first paint.

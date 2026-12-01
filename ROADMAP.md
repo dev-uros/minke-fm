@@ -225,17 +225,18 @@ komentare prvih par sati. Slika sa svih 5 dekova: `store/promo/minkefm-decks.png
 - [ ] **r/macapps, glavni feed** – nacrt u `store/promo/macapps.md`. Traži 200+ karme i nalog star 60+ dana, plus PCP + Trust labele (pravilo 6). Na dan 2026-11-29 nalog ima 18 karme, pa glavni feed za sad ne može. Unos u mesečni megathread (The App List, ranije The App Pile) je urađen 2026-12-01, vidi gore.
   - Karma: iskreni, korisni komentari na r/macapps, r/linuxmint i u temama o muzici i radiju. Kad karma pređe 200: prvo odobrenje za objavljivanje (pravilo 7), pa objava u glavnom feedu. Jedna objava na 30 dana, računa se i uklonjena.
 - [ ] **r/InternetRadio** – mala, ali tačno ciljana publika. Restricted: zahtev za članstvo poslat 2026-11-27, čeka odobrenje.
-- [ ] **r/lofi** – petlje od 12 s: `store/promo/backdrops/lofi-*.mp4|gif` (kišni prozor, noćni sto, noćni voz).
-- [ ] **r/PixelArt** – `store/promo/backdrops/montage-12-scenes.mp4|gif` (12 scena × 2,5 s) ili `all-scenes-grid.png` (54 scene). Na r/PixelArt se objavljuje sopstveni rad, pa naglasak na crtežu (proceduralni canvas, 320×180), app tek u komentaru.
+- ~~r/lofi~~, ~~r/PixelArt~~ – preskočeno (odlučeno 2026-12-01): scene su u celosti AI-generisane, a te zajednice traže sopstveni rad i stroge su prema AI sadržaju. Snimci ostaju u `store/promo/backdrops/` za druge kanale (npr. TikTok / Reels).
 - [ ] **r/iosapps, glavni feed** – najranije ~2026-12-24 (app 30+ dana u storeu, nalog 90+ dana, 300+ karme, PCP sekcija, pricing flair, 1 objava / 30 dana). Tekst piše Uroš sam: AI-pisane objave se brišu (pravilo 6). Unos u App Shelf za decembar je urađen 2026-12-01, vidi gore; za januar ponovo početkom meseca.
 - [ ] **r/linux** – Linux verzija; posle r/linuxmint, najbolje kad repo dobije licencu i app bude na Flathubu (publika stroga prema samopromociji i zatvorenom kodu).
 - [ ] **r/SideProject**, **r/tauri** – priča „jedna aplikacija na 5 platformi".
-- [ ] **r/serbia**, **r/programiranje** – domaća publika.
+- ~~r/serbia, r/programiranje~~ – preskočeno (odlučeno 2026-12-01): mala i neciljana publika, ciničan ton prema samopromociji.
 - [ ] **r/ShowMeYourApps** – za par dana, posebna objava (ne repost).
 - [ ] **Show HN** – posle Mac App Store verzije. Kao tehnička priča (Tauri na 5 platformi, ICY relay, "correct or nothing" naslovi), ne reklama. Uroš piše tekst. Utorak–četvrtak ujutru po US vremenu.
 - ~~Product Hunt~~ – preskočeno: preplavljeno AI/SaaS launchevima, ne isplati se za besplatnu radio aplikaciju.
 - [ ] **Flathub** – vidi 4F; najveći doseg za Linux.
 - [ ] **awesome-mac** (jaywcjlove, 119K zvezdica, prima freeware) – kad Mac izađe. Awesome-Linux-Software je arhiviran (maj 2026, zbog self-promo), forkovi imaju <60 zvezdica; awesome-linuxaudio je za pro produkciju; awesome-tauri više nema sekciju za aplikacije.
+  - Spremno 2026-12-01, ostaje samo PR (traži GitHub login): `README.md`, sekcija *Audio and Video Tools*, ispod reda *Metadatics*. Naslov PR-a: `Add MinkeFM to Audio and Video Tools`. Red:
+    `* [MinkeFM](https://minkefm.fifthguild.com/) - Internet radio by genre or country on a retro cassette deck with animated pixel-art backdrops. ![Freeware][Freeware Icon] [![App Store][app-store Icon]](https://apps.apple.com/app/id6827227577?platform=mac)`
 - [ ] **It's FOSS / OMG! Ubuntu** – mejl kad bude na Flathubu.
 - [ ] **TikTok / Reels / Shorts** – 10–15 s: scena + muzika.
 - [ ] **Ocene u prodavnicama** – 5–10 prijatelja na Play i App Store.

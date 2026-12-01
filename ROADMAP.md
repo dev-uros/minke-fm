@@ -216,17 +216,18 @@ komentare prvih par sati. Slika sa svih 5 dekova: `store/promo/minkefm-decks.png
 | Datum | Gde | Šta | Napomena |
 |---|---|---|---|
 | 2026-11-27 | r/droidappshowcase | Android, flair Promo, slika 5 dekova | 1 objava nedeljno; repost u r/ShowYourApp, r/promoteMyApp, r/ShowMeYourApps preskočen |
-| 2026-11-27 | AlternativeTo | Android, iPhone, Linux; Fifth Guild; 4 slike; 6 alternativa (TuneIn, Radio Garden, Transistor, radio.net, myTuner, Goodvibes) | Normal queue (može mesecima); prioritet $25 / $35 nije plaćen. Kad prođe Mac review: dodati Mac platformu |
+| 2026-11-27 | AlternativeTo | Android, iPhone, Linux; Fifth Guild; 4 slike; 6 alternativa (TuneIn, Radio Garden, Transistor, radio.net, myTuner, Goodvibes) | Normal queue (može mesecima); prioritet $25 / $35 nije plaćen. Mac platforma se ne dodaje (odlučeno 2026-12-01: unos ionako čeka u redu mesecima) |
 | 2026-11-27 | r/linuxmint | Linux (.deb/rpm/AppImage), flair Discussion, desktop slika bez macOS trake (`store/promo/linuxmint-deck.png`) | Bez licence u repou: ne pisati „open source“, nego „source available“. Prazan prozor → `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
+| 2026-12-01 | r/macapps, megathread „The App List - December, 2026" | Mac, PCP format (slika, Problem, Comparison: Broadcasts i Radio Garden, Pricing, sajt + Mac App Store) | Računa se u limit od 30 dana (pravilo 3): sledeća promocija tamo najranije 2026-12-31. Top 3 meseca dobijaju glavni feed |
+| 2026-12-01 | r/iosapps, megathread „The App Shelf - December 2026" | iPhone, traženi format (ime + App Store link, Pricing, What it does, What makes it different: TuneIn, myTuner, Radio Garden, Developer disclosure), slika 5 dekova | Samo App Store link (pravilo: official links only). Top 3 meseca dobijaju poziv u glavni feed |
 
 ### Na redu
-- [ ] **r/macapps** – Mac je u prodavnici od 2026-11-29, nacrt u `store/promo/macapps.md`. Glavni feed traži 200+ karme i nalog star 60+ dana, plus PCP + Trust labele (pravilo 6). Na dan 2026-11-29 nalog ima 18 karme, pa glavni feed za sad ne može.
-  - Za sad: unos u **The App Pile** (jedan unos mesečno; top 3 meseca idu i u glavni feed), početkom meseca kao i r/iosapps.
+- [ ] **r/macapps, glavni feed** – nacrt u `store/promo/macapps.md`. Traži 200+ karme i nalog star 60+ dana, plus PCP + Trust labele (pravilo 6). Na dan 2026-11-29 nalog ima 18 karme, pa glavni feed za sad ne može. Unos u mesečni megathread (The App List, ranije The App Pile) je urađen 2026-12-01, vidi gore.
   - Karma: iskreni, korisni komentari na r/macapps, r/linuxmint i u temama o muzici i radiju. Kad karma pređe 200: prvo odobrenje za objavljivanje (pravilo 7), pa objava u glavnom feedu. Jedna objava na 30 dana, računa se i uklonjena.
 - [ ] **r/InternetRadio** – mala, ali tačno ciljana publika. Restricted: zahtev za članstvo poslat 2026-11-27, čeka odobrenje.
 - [ ] **r/lofi** – petlje od 12 s: `store/promo/backdrops/lofi-*.mp4|gif` (kišni prozor, noćni sto, noćni voz).
 - [ ] **r/PixelArt** – `store/promo/backdrops/montage-12-scenes.mp4|gif` (12 scena × 2,5 s) ili `all-scenes-grid.png` (54 scene). Na r/PixelArt se objavljuje sopstveni rad, pa naglasak na crtežu (proceduralni canvas, 320×180), app tek u komentaru.
-- [ ] **r/iosapps** – komentar u App Shelf Megathread za DECEMBAR, među prvima 1. decembra (top 3 na kraju meseca dobijaju glavni feed). Glavni feed najranije ~2026-12-24 (app 30+ dana u storeu, nalog 90+ dana, 300+ karme, PCP sekcija, pricing flair, 1 objava / 30 dana). Tekst piše Uroš sam: AI-pisane objave se brišu (pravilo 6).
+- [ ] **r/iosapps, glavni feed** – najranije ~2026-12-24 (app 30+ dana u storeu, nalog 90+ dana, 300+ karme, PCP sekcija, pricing flair, 1 objava / 30 dana). Tekst piše Uroš sam: AI-pisane objave se brišu (pravilo 6). Unos u App Shelf za decembar je urađen 2026-12-01, vidi gore; za januar ponovo početkom meseca.
 - [ ] **r/linux** – Linux verzija; posle r/linuxmint, najbolje kad repo dobije licencu i app bude na Flathubu (publika stroga prema samopromociji i zatvorenom kodu).
 - [ ] **r/SideProject**, **r/tauri** – priča „jedna aplikacija na 5 platformi".
 - [ ] **r/serbia**, **r/programiranje** – domaća publika.

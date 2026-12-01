@@ -1,6 +1,7 @@
 # r/macapps
 
-Status 2026-11-29: nalog ima 18 karme, pa glavni feed ne može. Do tada: The App Pile. Vidi ROADMAP §6.
+Status 2026-11-29: nalog ima 18 karme, pa glavni feed ne može. Do tada: mesečni megathread (The App List, ranije The App Pile). Vidi ROADMAP §6.
+Status 2026-12-01: unos objavljen u „The App List - December, 2026" (PCP format). Računa se u limit od 30 dana, pa sledeća promocija na r/macapps najranije 2026-12-31.
 
 Uslovi za glavni feed (pravilo 6): 200+ karme, nalog star 60+ dana, pricing flair, PCP + Trust labele.
 Pre objave: odobrenje za objavljivanje po uputstvu iz pravila 7.

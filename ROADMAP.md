@@ -220,6 +220,7 @@ komentare prvih par sati. Slika sa svih 5 dekova: `store/promo/minkefm-decks.png
 | 2026-11-27 | r/linuxmint | Linux (.deb/rpm/AppImage), flair Discussion, desktop slika bez macOS trake (`store/promo/linuxmint-deck.png`) | Bez licence u repou: ne pisati „open source“, nego „source available“. Prazan prozor → `WEBKIT_DISABLE_DMABUF_RENDERER=1` |
 | 2026-12-01 | r/macapps, megathread „The App List - December, 2026" | Mac, PCP format (slika, Problem, Comparison: Broadcasts i Radio Garden, Pricing, sajt + Mac App Store) | Računa se u limit od 30 dana (pravilo 3): sledeća promocija tamo najranije 2026-12-31. Top 3 meseca dobijaju glavni feed |
 | 2026-12-01 | r/iosapps, megathread „The App Shelf - December 2026" | iPhone, traženi format (ime + App Store link, Pricing, What it does, What makes it different: TuneIn, myTuner, Radio Garden, Developer disclosure), slika 5 dekova | Samo App Store link (pravilo: official links only). Top 3 meseca dobijaju poziv u glavni feed |
+| 2026-12-03 | r/ShowMeYourApps | iPhone + Android, kratka lična objava („little fun side project"): 172 žanra, skoro 200 zemalja, spin the globe, retro dekovi, besplatno; App Store + Google Play link; pitanje koji dek i ideje za novi | Posebna objava, ne repost. Pravila: samo mobilne aplikacije (Mac i Linux nisu pomenuti), bez AI sadržaja |
 
 ### Na redu
 - [ ] **r/macapps, glavni feed** – nacrt u `store/promo/macapps.md`. Traži 200+ karme i nalog star 60+ dana, plus PCP + Trust labele (pravilo 6). Na dan 2026-11-29 nalog ima 18 karme, pa glavni feed za sad ne može. Unos u mesečni megathread (The App List, ranije The App Pile) je urađen 2026-12-01, vidi gore.
@@ -230,7 +231,6 @@ komentare prvih par sati. Slika sa svih 5 dekova: `store/promo/minkefm-decks.png
 - [ ] **r/linux** – Linux verzija; posle r/linuxmint, najbolje kad repo dobije licencu i app bude na Flathubu (publika stroga prema samopromociji i zatvorenom kodu).
 - [ ] **r/SideProject**, **r/tauri** – priča „jedna aplikacija na 5 platformi".
 - ~~r/serbia, r/programiranje~~ – preskočeno (odlučeno 2026-12-01): mala i neciljana publika, ciničan ton prema samopromociji.
-- [ ] **r/ShowMeYourApps** – za par dana, posebna objava (ne repost).
 - [ ] **Show HN** – posle Mac App Store verzije. Kao tehnička priča (Tauri na 5 platformi, ICY relay, "correct or nothing" naslovi), ne reklama. Uroš piše tekst. Utorak–četvrtak ujutru po US vremenu.
 - ~~Product Hunt~~ – preskočeno: preplavljeno AI/SaaS launchevima, ne isplati se za besplatnu radio aplikaciju.
 - [ ] **Flathub** – vidi 4F; najveći doseg za Linux.

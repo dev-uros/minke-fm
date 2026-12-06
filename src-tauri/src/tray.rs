@@ -118,7 +118,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
 /// reports clicks or where the icon sits: a click always opens the item's menu,
 /// and only the menu. So the panel could neither be opened nor placed. The menu
 /// carries the same actions instead, sent the same way the panel sends them, so
-/// the main window stays the only player.
+/// the main window stays the only player. One item shows or hides the window,
+/// since the menu is the only thing left once the window is put away.
 #[cfg(target_os = "linux")]
 pub mod linux {
     use super::{TrayState, PANEL_LABEL};
@@ -133,6 +134,32 @@ pub mod linux {
         play_pause: MenuItem<Wry>,
         favourite: MenuItem<Wry>,
         shuffle: MenuItem<Wry>,
+        window: MenuItem<Wry>,
+    }
+
+    /// Whether a panel is there to show the tray icon.
+    ///
+    /// Not a given: stock GNOME has no tray without an extension. The close
+    /// button asks before it hides the window, because a window hidden behind
+    /// an icon nobody can see would leave the radio playing with no way to
+    /// stop it.
+    pub fn available() -> bool {
+        let owned = || -> zbus::Result<bool> {
+            let connection = zbus::blocking::Connection::session()?;
+            let bus = zbus::blocking::fdo::DBusProxy::new(&connection)?;
+            let name = zbus::names::BusName::try_from("org.kde.StatusNotifierWatcher")?;
+            Ok(bus.name_has_owner(name)?)
+        };
+        owned().unwrap_or(false)
+    }
+
+    /// Keeps the Show / Hide item saying what a click on it would do.
+    pub fn window_shown(app: &AppHandle, shown: bool) {
+        if let Some(menu) = app.try_state::<TrayMenu>() {
+            let _ = menu
+                .window
+                .set_text(if shown { "Hide MinkeFM" } else { "Show MinkeFM" });
+        }
     }
 
     /// The macOS icon is a black template that the system recolours. Nothing
@@ -161,7 +188,8 @@ pub mod linux {
         let previous = MenuItem::with_id(app, "previous", "Previous station", true, None::<&str>)?;
         let favourite = MenuItem::with_id(app, "favourite", "Add to favourites", true, None::<&str>)?;
         let shuffle = MenuItem::with_id(app, "shuffle", "Shuffle: off", true, None::<&str>)?;
-        let show = MenuItem::with_id(app, "show", "Show MinkeFM", true, None::<&str>)?;
+        // The window is up at launch, so the item starts out as the way to put it away.
+        let window = MenuItem::with_id(app, "window", "Hide MinkeFM", true, None::<&str>)?;
         let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
 
         let menu = Menu::with_items(
@@ -176,7 +204,7 @@ pub mod linux {
                 &favourite,
                 &shuffle,
                 &PredefinedMenuItem::separator(app)?,
-                &show,
+                &window,
                 &quit,
             ],
         )?;
@@ -189,12 +217,19 @@ pub mod linux {
                 id @ ("play-pause" | "next" | "previous" | "favourite" | "shuffle") => {
                     let _ = app.emit_to("main", "tray:action", id);
                 }
-                "show" => {
-                    if let Some(window) = app.get_webview_window("main") {
+                "window" => {
+                    let Some(window) = app.get_webview_window("main") else { return };
+                    // Minimised counts as away: the click should bring it back.
+                    let shown = window.is_visible().unwrap_or(false)
+                        && !window.is_minimized().unwrap_or(false);
+                    if shown {
+                        let _ = window.hide();
+                    } else {
                         let _ = window.unminimize();
                         let _ = window.show();
                         let _ = window.set_focus();
                     }
+                    window_shown(app, !shown);
                 }
                 "quit" => app.exit(0),
                 _ => {}
@@ -206,6 +241,7 @@ pub mod linux {
             play_pause,
             favourite,
             shuffle,
+            window,
         });
         Ok(())
     }

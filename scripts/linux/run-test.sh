@@ -40,5 +40,25 @@ echo "== pause via tray"; python3 /out/sni.py click Pause; sleep 3
 timeout 3 parec -d out.monitor --format=s16le --rate=44100 --channels=2 > $R/rec2.raw
 python3 -c "
 import array,math;a=array.array('h',open('/out/results/rec2.raw','rb').read());print('after pause rms',round(math.sqrt(sum(x*x for x in a)/max(len(a),1))))"
+echo "== hide and show via tray"
+python3 /out/sni.py click "Hide MinkeFM"; sleep 2; python3 /out/sni.py info | grep -E "(Show|Hide) MinkeFM"
+python3 /out/sni.py click "Show MinkeFM"; sleep 2; python3 /out/sni.py info | grep -E "(Show|Hide) MinkeFM"
+# The close button needs python3-xlib, which only the Ubuntu image carries.
+if python3 -c "import Xlib" 2>/dev/null; then
+  echo "== close button with a tray (should hide, keep running)"
+  python3 /out/close.py MinkeFM; sleep 3
+  kill -0 $APP 2>/dev/null && echo "still running" || echo "APP EXITED"
+  python3 /out/sni.py info | grep -E "(Show|Hide) MinkeFM"
+  python3 /out/close.py MinkeFM || echo "window is away"
+  python3 /out/sni.py click "Show MinkeFM"; sleep 2; python3 /out/sni.py info | grep -E "(Show|Hide) MinkeFM"
+fi
 echo "== quit via tray"; python3 /out/sni.py click Quit; sleep 3; kill -0 $APP 2>/dev/null && echo "STILL RUNNING" || echo "app exited"
+if python3 -c "import Xlib" 2>/dev/null; then
+  echo "== close button without a tray (should quit)"
+  pkill -f "sni.py watch"; sleep 1
+  $BIN > $R/app2.log 2>&1 & APP=$!
+  sleep 12
+  python3 /out/close.py MinkeFM; sleep 4
+  kill -0 $APP 2>/dev/null && { echo "STILL RUNNING"; kill $APP; } || echo "app exited"
+fi
 echo "== app log"; grep -v "^$" $R/app.log | tail -20

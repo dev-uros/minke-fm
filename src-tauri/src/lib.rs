@@ -130,6 +130,8 @@ pub fn run() {
             let _ = window.unminimize();
             let _ = window.show();
             let _ = window.set_focus();
+            #[cfg(target_os = "linux")]
+            tray::linux::window_shown(app, true);
         }
     }));
 
@@ -178,15 +180,23 @@ pub fn run() {
                 return;
             }
 
-            // macOS convention: the red button puts the window away, it does not
-            // quit the app - which for a radio matters, since the point is to
-            // keep listening with the window out of the way. Cmd+Q still exits,
-            // because that arrives through the app menu rather than as a window
-            // close request.
-            #[cfg(target_os = "macos")]
+            // The close button puts the window away, it does not quit the app -
+            // which for a radio matters, since the point is to keep listening
+            // with the window out of the way. The tray brings it back and holds
+            // Quit. On macOS Cmd+Q still exits, because that arrives through the
+            // app menu rather than as a window close request.
+            #[cfg(desktop)]
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // Without a tray there would be no way back, so there the
+                // button closes the window and the app ends with it.
+                #[cfg(target_os = "linux")]
+                if !tray::linux::available() {
+                    return;
+                }
                 api.prevent_close();
                 let _ = window.hide();
+                #[cfg(target_os = "linux")]
+                tray::linux::window_shown(window.app_handle(), false);
             }
         })
         .build(tauri::generate_context!())

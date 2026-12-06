@@ -1,6 +1,6 @@
 [package]
 name = "minke-fm"
-version = "1.0.0"
+version = "1.0.1"
 description = "Internet radio by genre and country"
 authors = ["Fifth Guild"]
 edition = "2021"
@@ -40,6 +40,11 @@ rand = "0.9"
 # /tmp socket is denied by the App Store sandbox, so it would do nothing there.
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"
+
+# Asks the session bus whether a tray exists before the close button hides the
+# window into it. Already in the tree through the single-instance plugin.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "5"
 
 # Places the tray panel under the menu bar icon. Not on Linux, where the tray
 # never says where its icon is and a menu stands in for the panel.

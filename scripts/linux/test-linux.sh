@@ -12,7 +12,7 @@
 set -euo pipefail
 ARCH=${1:-arm64}
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd); OUT=$HERE/out/$ARCH
-mkdir -p "$OUT"; cp "$HERE/sni.py" "$HERE/run-test.sh" "$OUT/"
+mkdir -p "$OUT"; cp "$HERE/sni.py" "$HERE/close.py" "$HERE/run-test.sh" "$OUT/"
 P="--platform linux/$ARCH"
 
 docker build $P -q -t minke-build-$ARCH -f "$HERE/Dockerfile.build" "$HERE" >/dev/null

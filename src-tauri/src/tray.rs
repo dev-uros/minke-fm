@@ -76,7 +76,13 @@ fn toggle_panel<R: Runtime>(app: &AppHandle<R>) {
 
     // Positioned before it is shown, so it never appears in the wrong place
     // and jumps.
-    let _ = window.move_window(Position::TrayBottomCenter);
+    // The macOS menu bar is at the top, so the panel hangs below the icon. The
+    // Windows notification area is at the bottom, so there it sits above.
+    #[cfg(windows)]
+    let position = Position::TrayCenter;
+    #[cfg(not(windows))]
+    let position = Position::TrayBottomCenter;
+    let _ = window.move_window(position);
     let _ = window.show();
     // Focus matters beyond appearances: losing it is what closes the panel.
     let _ = window.set_focus();
@@ -84,10 +90,19 @@ fn toggle_panel<R: Runtime>(app: &AppHandle<R>) {
 
 #[cfg(all(desktop, not(target_os = "linux")))]
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
+    // Nothing recolours a template icon on Windows, and its black would vanish
+    // on the dark taskbar, so the app's own icon goes there instead.
+    #[cfg(windows)]
+    let icon = app
+        .default_window_icon()
+        .cloned()
+        .ok_or(tauri::Error::InvalidIcon(std::io::Error::other("no app icon")))?;
+    #[cfg(not(windows))]
+    let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
+
     TrayIconBuilder::with_id("minke-tray")
-        .icon(tauri::image::Image::from_bytes(include_bytes!(
-            "../icons/tray.png"
-        ))?)
+        .icon(icon)
+        .tooltip("MinkeFM")
         // Template mode makes macOS recolour it for a light or dark menu bar.
         .icon_as_template(true)
         // No menu: the click opens the panel instead.

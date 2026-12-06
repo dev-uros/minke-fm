@@ -3,7 +3,7 @@
  * Where to get the app. Until a store lists it, a button says it is coming rather than
  * leading nowhere; filling in STORES (constants.ts) turns it into a link.
  */
-import { LINUX, STORES } from '../constants'
+import { LINUX, STORES, WINDOWS } from '../constants'
 
 const apple = 'M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1ZM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5Z'
 
@@ -51,6 +51,9 @@ const stores = [
   }
 </ul>
 <p class="linux">
+  On Windows: <a href={WINDOWS.setup}>installer (.exe)</a> for Windows 10 and 11
+</p>
+<p class="linux linux--next">
   On Linux: <a href={LINUX.deb}>.deb</a> (Ubuntu, Debian) · <a href={LINUX.rpm}>.rpm</a> (Fedora) · <a href={LINUX.appImage}>AppImage</a> · <a href={LINUX.all}>all downloads</a>
 </p>
 
@@ -94,6 +97,9 @@ const stores = [
     margin: 12px 0 0;
     font-size: 14px;
     line-height: 1.6;
+  }
+  .linux--next {
+    margin-top: 2px;
   }
   .linux a {
     color: inherit;

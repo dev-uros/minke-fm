@@ -1,7 +1,7 @@
 import {ref, type Ref} from "vue";
 import type {Genre, GenreOption} from "../types";
 import {countryCodeOf, countryName, isCountryGenre} from "./useCountries.ts";
-import {isOther} from "./otherStations.ts";
+import {isOther, OTHER_GENRE} from "./otherStations.ts";
 import {knownStationCount} from "./useStationCounts.ts";
 
 /**
@@ -208,6 +208,23 @@ export function useGenres() {
     };
 
     return {genres, loadCounts};
+}
+
+const CATALOGUE_GENRES = new Set(GENRE_CATALOGUE.map(option => option.name));
+
+/**
+ * The genre to file a station under when it did not come from a genre's list - one
+ * that arrived as a shared link. `tags` are the station's own, comma separated, as
+ * the directory lists them.
+ *
+ * The first of its tags that the picker offers, since that is a genre with a name
+ * and a list worth stepping through; failing that its first tag, which is playable
+ * like any other; and "Other" for a station with no tags, which is where the
+ * picker keeps those.
+ */
+export function genreOfTags(tags: string | undefined): Genre {
+    const own = (tags ?? '').split(',').map(normalizeGenreInput).filter(Boolean);
+    return own.find(tag => CATALOGUE_GENRES.has(tag)) ?? own[0] ?? OTHER_GENRE;
 }
 
 /** Anything the user types is a valid tag; this only tidies it. */

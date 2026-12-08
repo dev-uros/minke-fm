@@ -58,16 +58,31 @@ describe("fetchStationById", () => {
             .mockResolvedValue(new Response(JSON.stringify([stationJson])));
         vi.stubGlobal('fetch', fetch);
 
-        const result = fetchStationById('a', 'rock');
+        const result = fetchStationById('a');
         await vi.advanceTimersByTimeAsync(2_000);
 
         expect((await result)?.name).toBe('Radio A');
         expect(fetch).toHaveBeenCalledTimes(3);
     });
 
+    it("files the station under its own genre, not the one that was open", async () => {
+        const answer = (tags: string) => vi.stubGlobal('fetch', vi.fn().mockImplementation(
+            async () => new Response(JSON.stringify([{...stationJson, tags}]))));
+
+        // The first tag the picker offers, whatever comes before it.
+        answer('eclectic radio,classic rock,rock,80s');
+        expect((await fetchStationById('a'))?.type).toBe('classic rock');
+        // None the picker offers: its first tag, which plays like any other.
+        answer(' Eclectic  Radio ,listener supported');
+        expect((await fetchStationById('a'))?.type).toBe('eclectic radio');
+        // No tags at all: where the picker keeps those.
+        answer('');
+        expect((await fetchStationById('a'))?.type).toBe('other:genre');
+    });
+
     it("is null when the directory has no such station", async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]')));
-        expect(await fetchStationById('a', 'rock')).toBeNull();
+        expect(await fetchStationById('a')).toBeNull();
     });
 
     it("gives up after three rounds", async () => {
@@ -75,7 +90,7 @@ describe("fetchStationById", () => {
         const fetch = vi.fn().mockImplementation(async () => unavailable());
         vi.stubGlobal('fetch', fetch);
 
-        const result = fetchStationById('a', 'rock').catch(error => error);
+        const result = fetchStationById('a').catch(error => error);
         await vi.advanceTimersByTimeAsync(6_000);
 
         expect(await result).toBeInstanceOf(Error);

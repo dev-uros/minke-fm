@@ -1,6 +1,6 @@
 import {invoke} from "@tauri-apps/api/core";
 import {listen} from "@tauri-apps/api/event";
-import type {FormattedStation, Genre} from "../types";
+import type {FormattedStation} from "../types";
 import {fetchStationById} from "./useStationsApi.ts";
 import {writeClipboard} from "./clipboard.ts";
 
@@ -29,8 +29,6 @@ export function shareLink(station: Pick<FormattedStation, 'id'>): string {
 export const shareText = (station: Pick<FormattedStation, 'name'>) => `${station.name} on MinkeFM`;
 
 interface SharedStationOptions {
-    /** The genre being browsed: a station that arrives is filed under it. */
-    genre: () => Genre;
     play: (station: FormattedStation) => void;
     /** A toast. */
     say: (title: string, message: string) => void;
@@ -62,7 +60,7 @@ export function useSharedStation(mobile: boolean, options: SharedStationOptions)
         if (!STATION_ID.test(id) || id === opening) return;
         opening = id;
         try {
-            const station = await fetchStationById(id, options.genre());
+            const station = await fetchStationById(id);
             if (!station) {
                 options.say('Shared station', 'It is no longer on the air.');
                 return;

@@ -2,6 +2,7 @@ import {FormattedStation, Genre, Station} from "../types";
 import {formatStations} from "./useStationFormat.ts";
 import {clearGenres, readGenre, writeGenre} from "./useStationCache.ts";
 import {OTHER_GENRE, stationListPath} from "./otherStations.ts";
+import {genreOfTags} from "./useGenres.ts";
 import {fold, searchBy} from "./search.ts";
 import {rememberStationCount} from "./useStationCounts.ts";
 
@@ -172,11 +173,12 @@ export async function searchStationsByName(query: string, genre: Genre): Promise
  * One station by its directory id - what a shared link carries (useSharedStation.ts).
  *
  * Null when the directory answered and has no such station, or has it marked as
- * not working; a throw when no mirror answered at all. Filed under `genre`, the
- * one being browsed, as a station found by search is: next and previous carry on
- * from there.
+ * not working; a throw when no mirror answered at all. Filed under its own genre,
+ * read from its tags (`genreOfTags`): the deck then names what is playing, and next
+ * and previous step through stations like it rather than through whatever genre
+ * happened to be open when the link arrived.
  */
-export async function fetchStationById(id: string, genre: Genre): Promise<FormattedStation | null> {
+export async function fetchStationById(id: string): Promise<FormattedStation | null> {
     let lastError: unknown = new Error('No radio-browser mirror could be reached');
     // Round the mirrors more than once, as for a genre: they answer 503 in bursts,
     // and a link someone was sent should not come to nothing because of one.
@@ -190,7 +192,8 @@ export async function fetchStationById(id: string, genre: Genre): Promise<Format
                 const response = await fetch(`${host}/json/stations/byuuid/${encodeURIComponent(id)}`,
                     {cache: 'no-store', signal: controller.signal});
                 if (!response.ok) throw new Error(`${host} responded ${response.status}`);
-                return formatStations(await response.json() as Station[], genre)[0] ?? null;
+                const found = await response.json() as Station[];
+                return formatStations(found, genreOfTags(found[0]?.tags))[0] ?? null;
             } catch (error) {
                 lastError = error;
             } finally {

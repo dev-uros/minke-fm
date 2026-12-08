@@ -168,7 +168,6 @@ const closeToast = () => {
 
 /** Sending the station that is playing to someone, and playing one that was sent. */
 const {share: shareStation, start: startSharedStations} = useSharedStation(true, {
-  genre: () => currentGenre.value,
   play: station => streamStation(station),
   say: (title, message) => {
     toastTitle.value = title;

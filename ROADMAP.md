@@ -70,6 +70,7 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
   b9b7ab0b), za TestFlight preko Transportera.
 - Test buildovi 2026-12-08, oba 1.0.1, za interno testiranje i TestFlight: iOS arhiva 12;
   Android AAB 1012 (uploadovan, bez ponovnih pokušaja pri otvaranju linka) pa 1013 (sa njima).
+  Zatim Android 1014 i iOS 13, sa deljenom stanicom pod svojim žanrom.
 - Molba za ocenu: na Androidu i Macu pravi prozor još niko nije video. Android se vidi tek na
   kopiji instaliranoj iz Play-a (interno testiranje), Mac tek na kopiji iz App Store-a.
 - Deljenje, da link otvara aplikaciju a ne sajt:
@@ -210,8 +211,10 @@ Detalji svake stavke su niže u ovom spisku.
   - Slanje: na telefonu strelica pored zvezdice otvara sistemski meni za deljenje (tekst
     „<ime> on MinkeFM“ + link). Na desktopu taster **C** ili ista strelica kopira link.
   - Prijem: sistem predaje link aplikaciji (`RunEvent::Opened`, `src-tauri/src/share.rs`), stanica
-    se traži po id-u (`fetchStationById`) i pušta pod žanrom koji je trenutno izabran, kao i
-    stanica nađena pretragom. Radi i kad je aplikacija bila ugašena: link čeka dok se stranica
+    se traži po id-u (`fetchStationById`) i pušta pod svojim žanrom: prvi njen tag koji postoji u
+    izboru žanrova, inače njen prvi tag, a bez tagova „Other“ (`genreOfTags`). Prvobitno se
+    vodila pod žanrom koji je bio otvoren, pa je kasetica pisala „classical“ dok svira rok
+    stanica (prijavljeno na probi 2026-12-08). Radi i kad je aplikacija bila ugašena: link čeka dok se stranica
     ne javi (`take_shared_station`). Logika na strani: `src/services/useSharedStation.ts`.
   - Android: dva filtera u manifestu, https (`autoVerify`) i `minkefm://s/<id>`. iOS: Associated
     Domains `applinks:minkefm.fifthguild.com` i šema `minkefm`.

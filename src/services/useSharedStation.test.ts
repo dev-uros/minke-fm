@@ -44,7 +44,6 @@ const setup = (mobile: boolean) => {
     const played: FormattedStation[] = [];
     const said: string[] = [];
     const shared = useSharedStation(mobile, {
-        genre: () => 'jazz',
         play: found => played.push(found),
         say: (title, message) => said.push(`${title}: ${message}`)
     });
@@ -113,7 +112,7 @@ describe('a station that was sent', () => {
         const {start, played, said} = setup(true);
         await start();
         await settle();
-        expect(api.fetchStationById).toHaveBeenCalledWith(ID, 'jazz');
+        expect(api.fetchStationById).toHaveBeenCalledWith(ID);
         expect(played.map(found => found.id)).toEqual([ID]);
         expect(said).toEqual(['Shared station: Radio Paradise']);
     });

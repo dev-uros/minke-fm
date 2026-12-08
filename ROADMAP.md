@@ -66,8 +66,8 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
   aarch64-apple-ios -p tauri -p tauri-plugin-opener -p minke-fm`. Log prijavi 166 upozorenja
   „duplicate symbol“ (Tauri Swift kod je i u `tauri` i u našem paketu); isti takav release build
   na simulatoru se pokreće, svira i broji, pa su bezopasna.
-- Test buildovi 2026-12-08: Android AAB 1012 i iOS arhiva 12, oba 1.0.1, za interno testiranje
-  i TestFlight.
+- Test buildovi 2026-12-08, oba 1.0.1, za interno testiranje i TestFlight: iOS arhiva 12;
+  Android AAB 1012 (uploadovan, bez ponovnih pokušaja pri otvaranju linka) pa 1013 (sa njima).
 - Molba za ocenu: na Androidu i Macu pravi prozor još niko nije video. Android se vidi tek na
   kopiji instaliranoj iz Play-a (interno testiranje), Mac tek na kopiji iz App Store-a.
 - Deljenje, da link otvara aplikaciju a ne sajt:

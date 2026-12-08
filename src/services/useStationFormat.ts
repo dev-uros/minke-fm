@@ -29,8 +29,47 @@ const isUnsupportedManifest = (url: string) => /\.(mpd|ism)(\/|\?|$)/i.test(url)
 const nameKey = (name: string) =>
     name.toLowerCase().replace(/[^a-z0-9À-￿]/g, '');
 
+/**
+ * Hosts that all hand out one and the same stream, whatever the entry is called.
+ *
+ * Measured 2026-12-08: thirty directory entries with names like "# TOP 100 DJ CHARTS
+ * - DJ REMIX & CHARTS RADIO" sat on eight hosts under these two domains, filed under
+ * 45 genres - twelve of the twenty most-played stations in "techno". Every host,
+ * RauteMusik's own main channel included, answered with the same redirect to a single
+ * address, and that address answered 404: a dozen dead stations in a row, which the
+ * app skipped one after another without ever reaching sound.
+ *
+ * One of them is kept per list, the most played. Should these hosts go back to
+ * serving different streams, this is where they are being merged.
+ */
+const ONE_STREAM_FAMILIES: [RegExp, string][] = [
+    [/(^|\.)(rautemusik|breakz)\.fm$/i, 'family:rautemusik'],
+];
+
+/** In the address only to say where a listener came from; the stream is the same without them. */
+const TRACKING_PARAMETER = /^(ref|referer|referrer|source|utm_.+)$/i;
+
+/**
+ * What tells two entries apart as streams: the address without the parts that only
+ * track the listener, so the same mount registered under ten `?ref=` values is one.
+ */
+export function streamKey(url: string): string {
+    try {
+        const address = new URL(url);
+        for (const [hosts, family] of ONE_STREAM_FAMILIES) {
+            if (hosts.test(address.hostname)) return family;
+        }
+        for (const name of [...address.searchParams.keys()]) {
+            if (TRACKING_PARAMETER.test(name)) address.searchParams.delete(name);
+        }
+        return address.toString();
+    } catch {
+        return url;
+    }
+}
+
 export function formatStations(stations: Station[], type: Genre): FormattedStation[] {
-    const seenUrls = new Set<string>();
+    const seenStreams = new Set<string>();
     const seenNames = new Set<string>();
     const formatted: FormattedStation[] = [];
 
@@ -42,14 +81,15 @@ export function formatStations(stations: Station[], type: Genre): FormattedStati
         if (station.lastcheckok === 0) continue;
         if (isPlaylistFile(url)) continue;
         if (isUnsupportedManifest(url)) continue;
-        if (seenUrls.has(url)) continue;
+        const stream = streamKey(url);
+        if (seenStreams.has(stream)) continue;
 
         const name = station.name?.trim() || 'Unknown station';
         const key = nameKey(name);
         // Callers order by popularity, so the first copy seen is the best one.
         if (key && seenNames.has(key)) continue;
 
-        seenUrls.add(url);
+        seenStreams.add(stream);
         if (key) seenNames.add(key);
 
         formatted.push({

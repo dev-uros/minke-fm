@@ -1,6 +1,7 @@
 import AVFoundation
 import MediaPlayer
 import Network
+import StoreKit
 import SwiftRs
 import Tauri
 import UIKit
@@ -232,6 +233,32 @@ class PlayerPlugin: Plugin, AVPlayerItemMetadataOutputPushDelegate {
       self.syncListening()
       let answer: JsonObject = ["entries": self.listened]
       invoke.resolve(answer)
+    }
+  }
+
+  /// Asks the App Store for its rating window. Nothing to do with playing; it
+  /// is here because this plugin is the app's one door to the page.
+  ///
+  /// "asked" says only that the request was made. The system shows the window
+  /// at most three times a year per app, and not at all if ratings are turned
+  /// off in Settings - and it tells nobody which. A development build always
+  /// shows it; a TestFlight build never does.
+  @objc public func requestReview(_ invoke: Invoke) {
+    Task { @MainActor in
+      let scene = UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .first { $0.activationState == .foregroundActive }
+      guard let scene = scene else {
+        // Not in front: a window nobody is looking at would waste the quota.
+        invoke.resolve(["asked": false])
+        return
+      }
+      if #available(iOS 16.0, *) {
+        AppStore.requestReview(in: scene)
+      } else {
+        SKStoreReviewController.requestReview(in: scene)
+      }
+      invoke.resolve(["asked": true])
     }
   }
 

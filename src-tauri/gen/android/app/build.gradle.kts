@@ -98,6 +98,8 @@ dependencies {
     // module the player could not even set the station up, and the last one played on.
     implementation("androidx.media3:media3-exoplayer-hls:1.11.0")
     implementation("androidx.media3:media3-session:1.11.0")
+    // The Play Store's own rating window, shown over the app (PlayerPlugin.requestReview).
+    implementation("com.google.android.play:review:2.0.2")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.10.1")
     // The launch screen. Mandatory on Android 12+ anyway, so it is configured

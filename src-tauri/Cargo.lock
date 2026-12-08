@@ -2047,6 +2047,7 @@ dependencies = [
 name = "minke-fm"
 version = "1.0.1"
 dependencies = [
+ "objc2 0.6.4",
  "rand",
  "serde",
  "serde_json",

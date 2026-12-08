@@ -48,6 +48,12 @@ struct TagRequest {
 #[derive(Deserialize)]
 struct Empty {}
 
+/// What both native plugins answer `requestReview` with.
+#[derive(Deserialize)]
+struct ReviewAnswer {
+    asked: bool,
+}
+
 /// Held as managed state so the commands below can reach the native side.
 ///
 /// Tied to `Wry` rather than generic over the runtime: a generic parameter here
@@ -61,6 +67,17 @@ impl Player {
             .run_mobile_plugin::<Empty>(command, args)
             .map(|_| ())
             .map_err(|error| error.to_string())
+    }
+
+    /// Asks the store for its rating window - In-App Review on Android,
+    /// StoreKit on iOS. It lives in the player's plugin because that is the
+    /// app's one native half, not because it has anything to do with playing.
+    /// False when the store did not take the request.
+    pub fn request_review(&self) -> bool {
+        self.0
+            .run_mobile_plugin::<ReviewAnswer>("requestReview", ())
+            .map(|answer| answer.asked)
+            .unwrap_or(false)
     }
 }
 

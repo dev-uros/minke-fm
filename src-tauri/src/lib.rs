@@ -4,6 +4,9 @@ pub mod lyrics;
 // `useAudioEngine.ts` is still the player and this module does not exist.
 #[cfg(mobile)]
 mod player;
+// The Mac App Store's rating window; phones ask through the player's plugin.
+#[cfg(target_os = "macos")]
+mod review;
 pub mod text;
 pub mod track;
 mod tray;
@@ -60,6 +63,29 @@ async fn lookup_lyrics(
 #[tauri::command]
 fn is_mobile() -> bool {
     cfg!(any(target_os = "android", target_os = "ios"))
+}
+
+/// Asks the store to show its rating window, and says whether the store took
+/// the request - which is not the same as the window appearing: every store
+/// keeps its own quota and tells nobody. When to ask is decided by the page
+/// (`useReviewPrompt.ts`).
+///
+/// False wherever there is no store to ask: Linux, Windows, and a Mac copy that
+/// did not come from the App Store.
+///
+/// `async` for the reason every player command is: on iOS a synchronous command
+/// would block the main thread waiting for an answer Swift sends from it.
+#[tauri::command]
+async fn request_review(app: tauri::AppHandle) -> bool {
+    #[cfg(mobile)]
+    return app.state::<player::Player>().request_review();
+    #[cfg(target_os = "macos")]
+    return review::request(&app);
+    #[cfg(not(any(mobile, target_os = "macos")))]
+    {
+        let _ = app;
+        false
+    }
 }
 
 /// Pushes the current player state into the menu bar.
@@ -167,6 +193,7 @@ pub fn run() {
             lookup_track,
             lookup_lyrics,
             is_mobile,
+            request_review,
             update_tray,
             tray_state,
             tray_command

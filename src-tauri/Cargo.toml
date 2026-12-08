@@ -52,6 +52,11 @@ zbus = "5"
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
 
+# One message to StoreKit, for the Mac App Store's rating window (review.rs).
+# Already in the tree through `tauri`.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+
 # The unstripped debug library is 215MB, which makes every Android install take
 # minutes. Debugging here is done with logs, not a native debugger.
 [profile.dev]

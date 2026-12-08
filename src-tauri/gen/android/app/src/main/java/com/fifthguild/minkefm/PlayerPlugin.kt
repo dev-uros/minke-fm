@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.net.Uri
 import android.webkit.WebView
 import androidx.media3.common.MediaItem
@@ -22,7 +25,9 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import com.google.android.play.core.review.ReviewManagerFactory
 import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.atomic.AtomicBoolean
 
 @InvokeArg
 class PlayArgs {
@@ -65,6 +70,9 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
         var releaseController: (() -> Unit)? = null
 
         private const val NOTIFICATION_REQUEST = 4201
+
+        /** How long Play gets to answer a request for its rating window. */
+        private const val REVIEW_PATIENCE_MS = 10_000L
     }
 
     private var controller: MediaController? = null
@@ -296,6 +304,47 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     fun listening(invoke: Invoke) {
         activity.runOnUiThread {
             invoke.resolve(JSObject().put("entries", ListeningLedger.snapshot()))
+        }
+    }
+
+    /**
+     * Asks the Play Store for its rating window. Nothing to do with playing; it
+     * is here because this plugin is the app's one door to the page.
+     *
+     * "asked" says only that Play took the request. Whether the window then
+     * appears is Play's business - it has a quota it does not publish, and shows
+     * nothing at all to a copy that was not installed from the store. A sideloaded
+     * APK on a phone without Play fails at the first step and answers false.
+     *
+     * Answered as soon as the window is launched, not when it closes: the Rust
+     * side waits on this, and the listener may leave the window open.
+     */
+    @Command
+    fun requestReview(invoke: Invoke) {
+        // Exactly one answer, whichever comes first. Play does not always give
+        // one: with its service missing the request neither succeeds nor fails,
+        // and the Rust side would wait on this for as long as the app runs.
+        val answered = AtomicBoolean(false)
+        val answer = { asked: Boolean, how: String ->
+            if (answered.compareAndSet(false, true)) {
+                Log.i("MinkeReview", "asked=$asked ($how)")
+                invoke.resolve(JSObject().put("asked", asked))
+            }
+        }
+        activity.runOnUiThread {
+            Handler(Looper.getMainLooper()).postDelayed({ answer(false, "no answer from Play") }, REVIEW_PATIENCE_MS)
+            runCatching {
+                val manager = ReviewManagerFactory.create(activity)
+                manager.requestReviewFlow().addOnCompleteListener { request ->
+                    if (!request.isSuccessful) {
+                        answer(false, "refused: ${request.exception?.message}")
+                        return@addOnCompleteListener
+                    }
+                    runCatching { manager.launchReviewFlow(activity, request.result) }
+                        .onSuccess { answer(true, "launched") }
+                        .onFailure { answer(false, "launch failed: ${it.message}") }
+                }
+            }.onFailure { answer(false, "failed: ${it.message}") }
         }
     }
 

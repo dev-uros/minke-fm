@@ -18,6 +18,7 @@ import NowPlayingModal from "./components/NowPlayingModal.vue";
 import ExitConfirmModal from "./components/ExitConfirmModal.vue";
 import StatsModal from "./components/StatsModal.vue";
 import {useStats} from "./services/useAchievements.ts";
+import {useReviewPrompt} from "./services/useReviewPrompt.ts";
 import {useStream} from "./services/useStream.ts";
 import {useFavorites} from "./services/useFavorites.ts";
 import {announceReady, exitApp, useAndroidBack, useCssSafeAreas} from "./services/useAndroidShell.ts";
@@ -161,6 +162,9 @@ const closeToast = () => {
   toastMessage.value = '';
   toastTitle.value = '';
 };
+
+/** The store's rating window, for someone who has listened enough to have a view. */
+useReviewPrompt(true, listeningLedger, () => isPlaying.value);
 
 const saveCurrent = () => {
   const station = currentlyPlaying.value;

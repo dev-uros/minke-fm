@@ -16,6 +16,7 @@ import StationListModal from "./components/StationListModal.vue";
 import NowPlayingModal from "./components/NowPlayingModal.vue";
 import StatsModal from "./components/StatsModal.vue";
 import {formatListened, useStats} from "./services/useAchievements.ts";
+import {useReviewPrompt} from "./services/useReviewPrompt.ts";
 import {useTray} from "./services/useTray.ts";
 import {useMediaSession} from "./services/useMediaSession.ts";
 
@@ -241,6 +242,10 @@ const closeToast = () => {
   toastMessage.value = '';
   toastTitle.value = '';
 }
+
+/** The store's rating window, for someone who has listened enough to have a view. */
+useReviewPrompt(false, listeningLedger, () => isPlaying.value);
+
 const setFavorite = () => {
   const station = currentlyPlaying.value;
   const result = toggleFavorite(station);

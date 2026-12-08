@@ -49,7 +49,7 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
 | Brojač slušanja (nativan na Androidu i iOS-u) | urađeno |
 | Ekran „Listening stats“ sa bedževima po temi | urađeno |
 | iOS build pod Xcode-om 27.2 (`swift-rs` 1.0.9) | urađeno |
-| **Molba za ocenu** | sledeće; brojač postoji. Predlog praga: 3 h slušanja i 3 različita dana, jednom po verziji – čeka potvrdu |
+| Molba za ocenu (3 h i 3 različita dana, jednom po verziji) | urađeno; pravi prozor viđen samo na iOS simulatoru |
 | **Deljenje sa deep linkom** | nije početo; prvo odlučiti šta se deli (stanica, omiljene, bedž) |
 | Prijavljivanje klikova, Yurd FM reklama u naslovu | sitnice, mogu u isti update |
 
@@ -59,6 +59,8 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
   probani jačina nula i pauza).
 - iOS arhiva za App Store pod Xcode-om 27.2 još nije pravljena (prošao je debug build za
   simulator).
+- Molba za ocenu: na Androidu i Macu pravi prozor još niko nije video. Android se vidi tek na
+  kopiji instaliranoj iz Play-a (interno testiranje), Mac tek na kopiji iz App Store-a.
 - Verzija još nije podignuta: `package.json` / `tauri.conf.json` su 1.0.1, iOS `Info.plist`
   1.0.0 (Tauri CLI ga pri svakom iOS buildu sam digne na verziju iz konfiguracije).
 - Ako 19,5 MB za „Other“ pod žanrovima smeta na telefonu: CSV oblik je upola manji.
@@ -108,12 +110,28 @@ Detalji svake stavke su niže u ovom spisku.
 - [ ] **Prijavljivanje klikova radio-browser-u** – poziv na `/json/url/{stationuuid}` kad
   stanica krene da svira. Pomaže njihovom `clickcount` rangiranju, na koje se oslanjamo.
 
-- [ ] **Molba za ocenu u aplikaciji** – sistemski prozor za ocenu (In-App Review na
-  Androidu, `SKStoreReviewController` na iOS-u i Macu), jer zadovoljni korisnici sami skoro
-  nikad ne ocenjuju. Prikazati tek kad je korisnik stvarno slušao, npr. posle X sati
-  slušanja ukupno ili X dana korišćenja (prag odrediti), i to u mirnom trenutku: nikad pri
-  prvom pokretanju, posle greške ili dok se stanica učitava. Sistem sam ograničava koliko
-  često se prozor prikazuje, pa ne garantuje da će se pojaviti. Linux nema prodavnicu.
+- [x] **Molba za ocenu u aplikaciji** (2026-12-08) – sistemski prozor za
+  ocenu: In-App Review na Androidu, StoreKit na iOS-u i u Mac App Store kopiji. Linux, Windows
+  i Mac kopija van prodavnice ne pitaju ništa.
+  - Prag (potvrđen 2026-12-08): **3 h slušanja ukupno i 3 različita dana**, jednom po verziji
+    aplikacije. Dan se računa kad stranica vidi da je ukupno vreme poraslo tog dana.
+  - Trenutak: stanica svira bez prekida 30 s, aplikacija je ispred, ništa nije otvoreno preko
+    (modal ili toast). Na desktopu prozor mora da ima fokus. Time otpadaju prvo pokretanje,
+    povezivanje i trenuci posle greške.
+  - Jedan pokušaj po pokretanju. Ako prodavnica ne primi zahtev, verzija nije potrošena i
+    pokušava se pri sledećem pokretanju. Sistem i kad primi zahtev sam odlučuje da li prikazuje
+    prozor (Apple najviše 3 puta godišnje).
+  - Logika: `src/services/useReviewPrompt.ts` (localStorage `minke-fm:review:v1`), komanda
+    `request_review` u `lib.rs`; Android `PlayerPlugin.requestReview` (biblioteka
+    `com.google.android.play:review`), iOS `PlayerPlugin.requestReview`, Mac `src-tauri/src/review.rs`
+    (pita samo ako kopija ima `_MASReceipt`).
+  - Proba: build sa `VITE_REVIEW_TEST=1` spušta prag na 1 min, 1 dan i 10 s mira. Nikad za
+    objavu.
+  - Provereno: 14 testova logike; iOS simulator – prozor „Enjoying MinkeFM?“ se pojavio;
+    Android emulator – zahtev stiže do Play biblioteke i vraća „nije primljeno“ jer emulator
+    nema pravi Play Store; Mac – samo test da StoreKit ima klasu i poruku.
+  - iOS simulator, drugo pokretanje iste verzije: svirala 2,5 min, prozor se nije pojavio
+    (brojač je za to vreme porastao sa 180 na 364 s).
 
 - [x] **Brojač slušanja** (2026-12-08) – osnova za achievemente i molbu
   za ocenu. Broji samo vreme dok se stvarno čuje: zvuk ide i jačina je iznad nule. Upisuje se

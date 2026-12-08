@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.fifthguild.minkefm",
+      "sha256_cert_fingerprints": [
+        "90:FA:76:D7:18:2D:6A:5A:6E:75:81:9E:7A:0F:FE:E7:2E:CC:03:AF:CD:D7:59:7D:B5:E9:06:1B:60:67:87:79",
+        "A8:6E:62:4F:68:1E:9A:C1:E9:C5:D8:AD:F2:7D:7B:42:CB:FC:49:7D:46:D8:A7:C8:C5:D2:D1:29:E9:CC:80:67"
+      ]
+    }
+  }
+]

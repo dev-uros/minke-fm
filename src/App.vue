@@ -17,6 +17,7 @@ import NowPlayingModal from "./components/NowPlayingModal.vue";
 import StatsModal from "./components/StatsModal.vue";
 import {formatListened, useStats} from "./services/useAchievements.ts";
 import {useReviewPrompt} from "./services/useReviewPrompt.ts";
+import {useSharedStation} from "./services/useSharedStation.ts";
 import {useTray} from "./services/useTray.ts";
 import {useMediaSession} from "./services/useMediaSession.ts";
 
@@ -158,6 +159,10 @@ const onKeyDown = (event: KeyboardEvent) => {
       toggleShuffle()
     }
   }
+  if (event.code === 'KeyC') {
+    void shareStation(currentlyPlaying.value);
+    return;
+  }
   if (event.code === 'KeyS') {
     statsModal.value = !statsModal.value;
   }
@@ -223,6 +228,7 @@ onMounted(async () => {
   }
   // Pick a backdrop for whatever genre we started on.
   setBackdropFor(currentGenre.value, currentlyPlaying.value?.tags);
+  void startSharedStations();
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("wheel", onWheel);
@@ -242,6 +248,19 @@ const closeToast = () => {
   toastMessage.value = '';
   toastTitle.value = '';
 }
+
+/**
+ * A link to the station that is playing, copied for sending to someone. On a
+ * phone that has the app the link opens it there; here it is only made.
+ */
+const {share: shareStation, start: startSharedStations} = useSharedStation(false, {
+  genre: () => currentGenre.value,
+  play: station => streamStation(station),
+  say: (title, message) => {
+    toastTitle.value = title;
+    toastMessage.value = message;
+  }
+});
 
 /** The store's rating window, for someone who has listened enough to have a view. */
 useReviewPrompt(false, listeningLedger, () => isPlaying.value);
@@ -383,6 +402,15 @@ useMediaSession(
               Current station: {{ currentlyPlaying.name }}
             </span>
             <span class="shrink-0 flex"><SaveStation @click="setFavorite"/></span>
+            <!-- Square caps and corners, to sit with the pixel lettering beside it. -->
+            <button class="shrink-0 w-7 h-7 cursor-pointer opacity-80 hover:opacity-100"
+                    title="Copy a link to this station (C)" aria-label="Copy a link to this station"
+                    @click="shareStation(currentlyPlaying)">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="w-full h-full" fill="none" stroke="currentColor"
+                   stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">
+                <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/>
+              </svg>
+            </button>
           </h1>
           <h2 class="truncate max-w-[60vw]">
             Coming to you from: {{ currentlyPlaying.country }}{{ currentlyPlaying.state ? ', ' + currentlyPlaying.state : '' }}

@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["HQA7G6K35G.com.fifthguild.minkefm"],
+        "components": [
+          { "/": "/s/*", "comment": "A shared station opens in the app" }
+        ]
+      }
+    ]
+  }
+}

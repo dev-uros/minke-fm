@@ -48,6 +48,19 @@ struct TagRequest {
 #[derive(Deserialize)]
 struct Empty {}
 
+/// Matches `ShareArgs` in both native plugins.
+#[derive(Serialize)]
+struct ShareRequest {
+    text: String,
+    url: String,
+}
+
+/// What both native plugins answer `share` with.
+#[derive(Deserialize)]
+struct ShareAnswer {
+    shown: bool,
+}
+
 /// What both native plugins answer `requestReview` with.
 #[derive(Deserialize)]
 struct ReviewAnswer {
@@ -67,6 +80,15 @@ impl Player {
             .run_mobile_plugin::<Empty>(command, args)
             .map(|_| ())
             .map_err(|error| error.to_string())
+    }
+
+    /// Opens the system's share sheet with a line of text and a link. Here for
+    /// the reason the rating request is: this plugin is the app's native half.
+    pub fn share(&self, text: String, url: String) -> bool {
+        self.0
+            .run_mobile_plugin::<ShareAnswer>("share", ShareRequest { text, url })
+            .map(|answer| answer.shown)
+            .unwrap_or(false)
     }
 
     /// Asks the store for its rating window - In-App Review on Android,

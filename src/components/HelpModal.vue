@@ -29,6 +29,7 @@ useEscapeToClose(closeModal);
         <button class="button">L - now playing &amp; lyrics</button>
         <button class="button">T - sleep timer (15/30/60/90 min, off)</button>
         <button class="button">S - listening stats &amp; badges</button>
+        <button class="button">C - copy a link to this station</button>
         <button class="button">Esc - close any window</button>
         <button class="button">Scroll up - volume up</button>
         <button class="button">Scroll down - volume down</button>

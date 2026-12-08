@@ -28,6 +28,12 @@ struct TagArgs: Decodable {
   let tag: String
 }
 
+struct ShareArgs: Decodable {
+  /// A line to go with the link: the station's name.
+  let text: String
+  let url: String
+}
+
 /// The iOS player, answering the same commands and raising the same events as
 /// `PlayerPlugin.kt` + `PlaybackService.kt` on Android, so `useNativePlayer.ts`
 /// cannot tell the two apart.
@@ -233,6 +239,26 @@ class PlayerPlugin: Plugin, AVPlayerItemMetadataOutputPushDelegate {
       self.syncListening()
       let answer: JsonObject = ["entries": self.listened]
       invoke.resolve(answer)
+    }
+  }
+
+  /// The system's share sheet, with a station's link.
+  @objc public func share(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(ShareArgs.self)
+    DispatchQueue.main.async {
+      guard let url = URL(string: args.url), let root = self.manager.viewController else {
+        invoke.resolve(["shown": false])
+        return
+      }
+      let sheet = UIActivityViewController(activityItems: [args.text, url], applicationActivities: nil)
+      // An iPad shows it as a popover, which has to be told where it points.
+      if let popover = sheet.popoverPresentationController {
+        popover.sourceView = root.view
+        popover.sourceRect = CGRect(x: root.view.bounds.midX, y: root.view.bounds.midY, width: 0, height: 0)
+        popover.permittedArrowDirections = []
+      }
+      root.present(sheet, animated: true)
+      invoke.resolve(["shown": true])
     }
   }
 

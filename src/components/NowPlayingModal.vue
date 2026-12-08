@@ -4,6 +4,7 @@ import {useEscapeToClose} from "../services/useEscapeToClose.ts";
 import {Lyrics, NowPlaying} from "../services/useNowPlaying.ts";
 import {useRememberedScroll} from "../services/useRememberedScroll.ts";
 import {HeardTrack, useTrackHistory} from "../services/useTrackHistory.ts";
+import {writeClipboard} from "../services/clipboard.ts";
 
 interface Props {
   nowPlaying: NowPlaying | null;
@@ -37,28 +38,6 @@ const heardWhen = (at: number) => {
   const time = date.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
   if (date.toDateString() === new Date().toDateString()) return time;
   return `${date.toLocaleDateString([], {day: 'numeric', month: 'short'})} ${time}`;
-};
-
-/**
- * The Clipboard API, with the old textarea trick behind it: the Android
- * webview can refuse the API even in a secure context.
- */
-const writeClipboard = async (text: string) => {
-  try {
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch {
-    // Falls through to the fallback.
-  }
-  const field = document.createElement('textarea');
-  field.value = text;
-  field.setAttribute('readonly', '');
-  field.style.position = 'fixed';
-  field.style.opacity = '0';
-  document.body.appendChild(field);
-  field.select();
-  document.execCommand('copy');
-  field.remove();
 };
 
 /** Which row just got copied, so it can say so for a moment. */

@@ -40,6 +40,25 @@
                 <!-- AndroidTV support -->
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!--
+                A shared station: https://minkefm.fifthguild.com/s/<id>. autoVerify
+                makes Android check the site's /.well-known/assetlinks.json; once
+                that names this app's signing key, the link opens here without
+                asking. Until it does, the link opens in the browser.
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="minkefm.fifthguild.com" android:pathPrefix="/s/" />
+            </intent-filter>
+            <!-- The same station as minkefm://s/<id>, for the site page's "open" button. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="minkefm" android:host="s" />
+            </intent-filter>
         </activity>
 
         <service

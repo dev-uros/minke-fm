@@ -20,6 +20,7 @@ const topics: [string, string][] = [
   ['Find a station', 'The deck’s list button shows every station in the genre, with a search by name.'],
   ['The song', 'When a station says what it’s playing, you see the artist and title. Tap them for the lyrics and a list of songs you’ve heard.'],
   ['Favourites', 'Tap ☆ next to the station’s name to keep it. The deck’s favourites button lists them.'],
+  ['Share', 'Tap the arrow next to the star to send the station to someone. Their link opens it in MinkeFM.'],
   ['Sleep timer', 'Tap ☾ in the top right: 15, 30, 60 or 90 minutes, then off. The last 30 seconds fade out, and a touch during the fade keeps the radio on.'],
   ['Skins', 'Tap ◐ in the top left to change the deck. The whole app changes with it.'],
   ['Screen off', 'The radio keeps playing locked or in the background. Pause or change stations from the lock screen or your headphones.'],

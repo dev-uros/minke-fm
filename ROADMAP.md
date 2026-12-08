@@ -50,8 +50,10 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
 | Ekran „Listening stats“ sa bedževima po temi | urađeno |
 | iOS build pod Xcode-om 27.2 (`swift-rs` 1.0.9) | urađeno |
 | Molba za ocenu (3 h i 3 različita dana, jednom po verziji) | urađeno; pravi prozor viđen samo na iOS simulatoru |
-| **Deljenje sa deep linkom** | nije početo; prvo odlučiti šta se deli (stanica, omiljene, bedž) |
-| Prijavljivanje klikova, Yurd FM reklama u naslovu | sitnice, mogu u isti update |
+| Deljenje jedne stanice linkom `https://minkefm.fifthguild.com/s/<id>` | urađeno; Apple profil i Play otisak sređeni; čeka proveru na telefonima |
+| Yurd FM reklama u naslovu (`classifyTitle` odbija reklame i telefonske brojeve) | urađeno |
+| Prijavljivanje klikova | odustali |
+| Jedan strim pod mnogo imena („# TOP 100 DJ CHARTS…“) spojen u jedan unos | urađeno |
 
 **Pre objave:**
 - Provera na uređajima: ekran sa bedževima, „Other“ i pretraga gledani su samo u probnom
@@ -61,6 +63,14 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
   simulator).
 - Molba za ocenu: na Androidu i Macu pravi prozor još niko nije video. Android se vidi tek na
   kopiji instaliranoj iz Play-a (interno testiranje), Mac tek na kopiji iz App Store-a.
+- Deljenje, da link otvara aplikaciju a ne sajt:
+  - **Apple: urađeno 2026-12-08.** Associated Domains uključen na App ID-u, oba profila
+    ponovo napravljena. Novi iOS profil („MinkeFM App Store“, a25cfd91) je instaliran, novi Mac
+    profil je u `src-tauri/macos/embedded.provisionprofile`. Arhiva sa njim još nije pravljena.
+  - **Google: urađeno 2026-12-08.** Otisak ključa iz Play Console (90:FA:76…87:79) je u
+    `site/public/.well-known/assetlinks.json`, uz ključ za sideload. Play pokazuje i „Previous
+    app signing keys“ (26. 10. 2026, 0 % instalacija); ako taj ima drugačiji otisak, dodati i njega.
+  - Sajt mora biti objavljen (push) pre provere https linka na telefonima.
 - Verzija još nije podignuta: `package.json` / `tauri.conf.json` su 1.0.1, iOS `Info.plist`
   1.0.0 (Tauri CLI ga pri svakom iOS buildu sam digne na verziju iz konfiguracije).
 - Ako 19,5 MB za „Other“ pod žanrovima smeta na telefonu: CSV oblik je upola manji.
@@ -107,8 +117,24 @@ Detalji svake stavke su niže u ovom spisku.
   zemlje (Serbia 396 → 365) i za oba „Other“, koji ranije nisu imali broj. Žanr koji svira
   uzima broj pravo sa liste. Žanr koji nikad nije otvoren i dalje pokazuje broj direktorijuma.
 
-- [ ] **Prijavljivanje klikova radio-browser-u** – poziv na `/json/url/{stationuuid}` kad
-  stanica krene da svira. Pomaže njihovom `clickcount` rangiranju, na koje se oslanjamo.
+- [x] **Jedan strim pod mnogo imena** (2026-12-08) – prijava: stanice tipa
+  „# TOP 100 DJ CHARTS…“ nikad ne zasviraju.
+  - Izmereno: svaki host na `rautemusik.fm` i `breakz.fm` (i žanrovski kanali) preusmerava na
+    istu adresu, `stream.0nlineradio.com/trending-charts`, a ona te večeri vraća 404. U
+    direktorijumu ih je 39 pod „pop“ i 33 pod „techno“ (10 među prvih 30).
+  - Aplikacija mrtvu stanicu preskoči za oko 3 s (mereno na emulatoru), ali deset zaredom
+    izgleda kao da nikad ne zasvira.
+  - `formatStations` sada razlikuje strimove po `streamKey`: adresa bez parametara za praćenje
+    (`ref`, `utm_*`…), a ta dva domena se vode kao jedan strim. Ostaje jedan unos po spisku,
+    najslušaniji: pop 37 → 1, techno 31 → 1.
+  - Spakovani spisak je prečišćen istim pravilom (161 kopija manje u 38 spiskova), pa ga
+    preko sajta dobijaju i postojeće instalacije.
+  - Druga porodica istog operatera (`0nlineradio.radioho.st`, `stream.0nlineradio.com`, 35
+    adresa) te večeri je takođe vraćala 404, ali to su različiti strimovi: ostaju, preskaču se
+    pojedinačno. Nedeljni posao ih izbacuje iz spiska ako su mrtvi u ponedeljak.
+
+- ~~**Prijavljivanje klikova radio-browser-u**~~ – odustali 2026-12-08 („ne mora“). Bio bi to
+  poziv na `/json/url/{stationuuid}` kad stanica krene da svira.
 
 - [x] **Molba za ocenu u aplikaciji** (2026-12-08) – sistemski prozor za
   ocenu: In-App Review na Androidu, StoreKit na iOS-u i u Mac App Store kopiji. Linux, Windows
@@ -170,6 +196,30 @@ Detalji svake stavke su niže u ovom spisku.
   - Logika: `src/services/useAchievements.ts`. Provereno u probnom pregledaču na desktopu i
     u svih pet tema; na emulatoru i simulatoru ekran nije gledan.
 
+- [x] **Deljenje stanice** (2026-12-08) – jedna stanica, kao link
+  `https://minkefm.fifthguild.com/s/<stationuuid>`. U linku nema ničeg o pošiljaocu i nema servera.
+  - Slanje: na telefonu strelica pored zvezdice otvara sistemski meni za deljenje (tekst
+    „<ime> on MinkeFM“ + link). Na desktopu taster **C** ili ista strelica kopira link.
+  - Prijem: sistem predaje link aplikaciji (`RunEvent::Opened`, `src-tauri/src/share.rs`), stanica
+    se traži po id-u (`fetchStationById`) i pušta pod žanrom koji je trenutno izabran, kao i
+    stanica nađena pretragom. Radi i kad je aplikacija bila ugašena: link čeka dok se stranica
+    ne javi (`take_shared_station`). Logika na strani: `src/services/useSharedStation.ts`.
+  - Android: dva filtera u manifestu, https (`autoVerify`) i `minkefm://s/<id>`. iOS: Associated
+    Domains `applinks:minkefm.fifthguild.com` i šema `minkefm`.
+  - Sajt: `site/src/pages/s/index.astro`, jedna strana za sve stanice (`public/_redirects`),
+    ime stanice pita radio-browser iz pregledača; na telefonu ima dugme „Open in MinkeFM“
+    (`minkefm://`). `public/.well-known/` drži Apple i Android fajl. Privacy strana dopunjena.
+  - Desktop samo pravi link; otvoren na računaru, link vodi na stranu sajta, a stanica se
+    nađe pretragom po imenu. Otvaranje desktop aplikacije iz linka se ne radi (odlučeno
+    2026-12-08).
+  - Provereno: testovi (Rust 3, strana 12); sajt lokalno kroz wrangler (`/s/<id>` 200, Apple
+    fajl kao JSON); Android emulator – link otvara i ugašenu i pokrenutu aplikaciju i pušta
+    stanicu, meni za deljenje se otvara; iOS simulator – meni za deljenje se otvara, a link
+    poslat pokrenutoj aplikaciji pušta stanicu (FIP, sa toastom „Shared station“).
+  - Nije provereno: https link bez potvrde na pravom telefonu (traži objavljen sajt i korake
+    iz „Pre objave“); na iOS-u link koji pokreće ugašenu aplikaciju (simulator za `minkefm://`
+    traži ručnu potvrdu „Open“).
+
 - [ ] **Deljenje omiljenih ("mikstejp")** – napravljeno pa skinuto 2026-11-19 na zahtev, za
   kasnije. Ideja: omiljene kao link + QR (ime trake i uuid-ovi stanica iza `#`, bez servera),
   uvoz lepljenjem linka. Bez deep linka (Universal Links / App Links / `minkefm://`) je
@@ -223,7 +273,6 @@ Detalji svake stavke su niže u ovom spisku.
   - Treće strane koje uređaj kontaktira direktno: radio-browser.info API (spisak stanica;
     vidi njihovu IP adresu), sami radio serveri dok svira (IP, kao bilo koji stream).
     Google Fonts više ne: fontovi su od 2026-11-19 spakovani u aplikaciju (`src/fonts.ts`).
-  - Ako uradimo "prijavljivanje klikova" iz sekcije 2, dodati i to.
   - Sajt: samo Cloudflare Web Analytics i logovi hosta.
 
   **Odlučeno (2026-11-19):**

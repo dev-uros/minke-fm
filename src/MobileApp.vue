@@ -19,6 +19,7 @@ import ExitConfirmModal from "./components/ExitConfirmModal.vue";
 import StatsModal from "./components/StatsModal.vue";
 import {useStats} from "./services/useAchievements.ts";
 import {useReviewPrompt} from "./services/useReviewPrompt.ts";
+import {useSharedStation} from "./services/useSharedStation.ts";
 import {useStream} from "./services/useStream.ts";
 import {useFavorites} from "./services/useFavorites.ts";
 import {announceReady, exitApp, useAndroidBack, useCssSafeAreas} from "./services/useAndroidShell.ts";
@@ -141,6 +142,8 @@ onMounted(async () => {
   } catch {
     stationsLoadingError.value = true;
   }
+  // Only now: a station someone sent is played over the one the app starts on.
+  void startSharedStations();
 });
 
 const status = computed(() => {
@@ -162,6 +165,16 @@ const closeToast = () => {
   toastMessage.value = '';
   toastTitle.value = '';
 };
+
+/** Sending the station that is playing to someone, and playing one that was sent. */
+const {share: shareStation, start: startSharedStations} = useSharedStation(true, {
+  genre: () => currentGenre.value,
+  play: station => streamStation(station),
+  say: (title, message) => {
+    toastTitle.value = title;
+    toastMessage.value = message;
+  }
+});
 
 /** The store's rating window, for someone who has listened enough to have a view. */
 useReviewPrompt(true, listeningLedger, () => isPlaying.value);
@@ -301,6 +314,9 @@ const reset = () => void resetAll();
           <span class="station-name">{{ currentlyPlaying.name }}</span>
           <button class="star" :class="{ on: isFavorite(currentlyPlaying) }" @click="saveCurrent">
             {{ isFavorite(currentlyPlaying) ? '★' : '☆' }}
+          </button>
+          <button class="send-station" aria-label="Share this station" @click="shareStation(currentlyPlaying)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg>
           </button>
         </p>
 
@@ -558,6 +574,28 @@ const reset = () => void resetAll();
   line-height: 1;
   color: var(--s-dim, rgba(255, 253, 208, 0.45));
   cursor: pointer;
+}
+
+/* Beside the star: sends the station that is playing to someone. */
+.send-station {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--s-dim, rgba(255, 253, 208, 0.45));
+  cursor: pointer;
+}
+
+.send-station svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .star.on {

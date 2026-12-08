@@ -64,10 +64,17 @@ targets:
         # The app is dark, so the clock and battery stay light.
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UIViewControllerBasedStatusBarAppearance: false
+        # minkefm://s/<id>: a shared station, from the site page's "open" button.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.fifthguild.minkefm
+            CFBundleURLSchemes: [minkefm]
         CFBundleShortVersionString: 1.0.0
         CFBundleVersion: "0.1.0"
     entitlements:
       path: minke-fm_iOS/minke-fm_iOS.entitlements
+      properties:
+        # A shared station's https link opens the app (Universal Links).
+        com.apple.developer.associated-domains: [applinks:minkefm.fifthguild.com]
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full

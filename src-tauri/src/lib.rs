@@ -7,6 +7,7 @@ mod player;
 // The Mac App Store's rating window; phones ask through the player's plugin.
 #[cfg(target_os = "macos")]
 mod review;
+pub mod share;
 pub mod text;
 pub mod track;
 mod tray;
@@ -84,6 +85,20 @@ async fn request_review(app: tauri::AppHandle) -> bool {
     #[cfg(not(any(mobile, target_os = "macos")))]
     {
         let _ = app;
+        false
+    }
+}
+
+/// Opens the system's share sheet with a station's link. Phones only: the
+/// desktop copies the link itself (`useSharedStation.ts`). False when there was
+/// no sheet to open.
+#[tauri::command]
+async fn share_station(text: String, url: String, app: tauri::AppHandle) -> bool {
+    #[cfg(mobile)]
+    return app.state::<player::Player>().share(text, url);
+    #[cfg(not(mobile))]
+    {
+        let _ = (text, url, app);
         false
     }
 }
@@ -177,6 +192,7 @@ pub fn run() {
             app.manage(proxy);
             app.manage(TrackCache::default());
             app.manage(LyricsCache::default());
+            app.manage(share::SharedStation::default());
 
             #[cfg(desktop)]
             {
@@ -194,6 +210,8 @@ pub fn run() {
             lookup_lyrics,
             is_mobile,
             request_review,
+            share_station,
+            share::take_shared_station,
             update_tray,
             tray_state,
             tray_command
@@ -229,6 +247,12 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_app, _event| {
+            // A shared station's link, handed over by the system.
+            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+            if let tauri::RunEvent::Opened { urls } = &_event {
+                share::opened(_app, urls.iter().map(|url| url.to_string()));
+            }
+
             // Clicking the dock icon once the window is hidden has to bring it
             // back, or the app would be running with no way to reach it.
             #[cfg(target_os = "macos")]

@@ -168,6 +168,33 @@ export async function searchStationsByName(query: string, genre: Genre): Promise
     throw lastError;
 }
 
+/**
+ * One station by its directory id - what a shared link carries (useSharedStation.ts).
+ *
+ * Null when the directory answered and has no such station, or has it marked as
+ * not working; a throw when no mirror answered at all. Filed under `genre`, the
+ * one being browsed, as a station found by search is: next and previous carry on
+ * from there.
+ */
+export async function fetchStationById(id: string, genre: Genre): Promise<FormattedStation | null> {
+    let lastError: unknown = new Error('No radio-browser mirror could be reached');
+    for (const host of API_HOSTS) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+        try {
+            const response = await fetch(`${host}/json/stations/byuuid/${encodeURIComponent(id)}`,
+                {cache: 'no-store', signal: controller.signal});
+            if (!response.ok) throw new Error(`${host} responded ${response.status}`);
+            return formatStations(await response.json() as Station[], genre)[0] ?? null;
+        } catch (error) {
+            lastError = error;
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+    throw lastError;
+}
+
 export interface CachedStations {
     stations: FormattedStation[];
     fresh: boolean;

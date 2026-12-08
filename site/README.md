@@ -36,6 +36,15 @@ npx playwright install webkit        # once
 node scripts/feature-shots.mjs       # in site/
 ```
 
+## Shared stations
+
+The app shares a station as `https://minkefm.fifthguild.com/s/<station id>`. Every such address is the one page `src/pages/s/index.astro` (`public/_redirects` serves it in place), which reads the id from the address and asks radio-browser for the station's name.
+
+On a phone with the app the link never reaches the site: the system opens the app. Two files in `public/.well-known/` are what allow that, and each has to name the app exactly:
+
+- `apple-app-site-association`: the team id and bundle id. The iOS app carries the matching Associated Domains entitlement.
+- `assetlinks.json`: the SHA-256 of every key the Android app is signed with (Play's app signing key, and the key used for sideloaded builds). A fingerprint missing here means links open the browser on those installs.
+
 ## Lighthouse
 
 100 in every category, on mobile and desktop. Two things hold it there:

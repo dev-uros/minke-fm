@@ -3,6 +3,7 @@ package com.fifthguild.minkefm
 import android.Manifest
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
@@ -52,6 +53,13 @@ class SleepArgs {
 class TagArgs {
     /** What the playing station's listening time counts towards. */
     var tag: String = ""
+}
+
+@InvokeArg
+class ShareArgs {
+    /** A line to go with the link: the station's name. */
+    var text: String = ""
+    var url: String = ""
 }
 
 /**
@@ -304,6 +312,25 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     fun listening(invoke: Invoke) {
         activity.runOnUiThread {
             invoke.resolve(JSObject().put("entries", ListeningLedger.snapshot()))
+        }
+    }
+
+    /**
+     * The system's share sheet, with a station's link. Plain text, so every app
+     * that can send a message is offered, and the link is the last thing in it,
+     * where messengers look for one to preview.
+     */
+    @Command
+    fun share(invoke: Invoke) {
+        val args = invoke.parseArgs(ShareArgs::class.java)
+        activity.runOnUiThread {
+            val shown = runCatching {
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "${args.text}\n${args.url}")
+                activity.startActivity(Intent.createChooser(send, null))
+            }.isSuccess
+            invoke.resolve(JSObject().put("shown", shown))
         }
     }
 

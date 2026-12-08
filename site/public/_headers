@@ -11,3 +11,10 @@
 /stations.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
+
+# What lets a shared station's link open the app instead of this site. Apple's file has no
+# extension to tell what it is, and both have to be JSON by their header.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+/.well-known/assetlinks.json
+  Content-Type: application/json

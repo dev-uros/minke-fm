@@ -5,14 +5,14 @@ import { CONTACT, NAME } from '../constants'
 import Layout from '../layouts/Layout.astro'
 
 /*
- * Written from what the app actually does (checked in its code on 19 November 2026).
+ * Written from what the app actually does (checked in its code on 8 December 2026).
  * When the app starts talking to anyone new, this page changes in the same commit.
  */
 const services = [
   {
     name: 'radio-browser.info',
     href: 'https://www.radio-browser.info/',
-    what: 'The lists of stations for a genre or a country, and your searches.',
+    what: 'The lists of stations for a genre or a country, your searches, and the station behind a link someone sent you.',
   },
   {
     name: 'The radio stations themselves',
@@ -41,7 +41,7 @@ const services = [
   <Nav />
   <main class="wrap privacy">
     <article class="privacy__sheet panel">
-      <p class="eyebrow">Last changed 19 November 2026</p>
+      <p class="eyebrow">Last changed 8 December 2026</p>
       <h1>Privacy</h1>
       <p class="privacy__lead">
         {NAME} has no account, no analytics and no ads. Nothing you do in the app is sent to us, so we have nothing about you to keep, sell or lose.
@@ -54,6 +54,7 @@ const services = [
         <li>the last station you played and its volume</li>
         <li>the songs you have heard, with the time</li>
         <li>station lists it has already downloaded, so they open quickly</li>
+        <li>how long you have listened, by genre and by country, and the badges that earned</li>
         <li>the skin you picked, and the sleep timer while it runs</li>
       </ul>
       <p>Deleting the app deletes all of it.</p>
@@ -74,6 +75,19 @@ const services = [
         }
       </dl>
       <p>They get nothing else: no name, no account, no ID for your phone. The app’s fonts are built in, so no font service is involved.</p>
+
+      <h2>Sharing a station</h2>
+      <p>
+        When you share a station, the app makes a link to this site that ends in the station’s code in the directory. Nothing about you is in the link, and
+        making it sends nothing anywhere: it goes only where you send it. Opened on a phone with the app, the link plays the station there. Opened anywhere
+        else, it shows a page of this site, and your browser asks radio-browser.info for the station’s name.
+      </p>
+
+      <h2>Ratings</h2>
+      <p>
+        After a few hours of listening the app may ask your phone’s store to show its rating window. The window belongs to the App Store or Google Play; the app
+        does not see whether you rated it, or what you wrote.
+      </p>
 
       <h2>Permissions</h2>
       <p>

@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<dict/>
+<dict>
+	<!-- A shared station's link (https://minkefm.fifthguild.com/s/<id>) opens the
+	     app. The site answers for it in /.well-known/apple-app-site-association,
+	     and the provisioning profile has to carry Associated Domains. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:minkefm.fifthguild.com</string>
+	</array>
+</dict>
 </plist>

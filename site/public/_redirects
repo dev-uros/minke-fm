@@ -1,0 +1,3 @@
+# Read by Cloudflare. A shared station's link is /s/<station id>; every one of them is the same
+# page, which reads the id from the address. 200: served in place, the address stays as it is.
+/s/* /s/ 200

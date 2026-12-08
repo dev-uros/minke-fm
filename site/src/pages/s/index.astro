@@ -1,0 +1,138 @@
+---
+import Footer from '../../components/Footer.astro'
+import Nav from '../../components/Nav.astro'
+import StoreButtons from '../../components/StoreButtons.astro'
+import { NAME } from '../../constants'
+import Layout from '../../layouts/Layout.astro'
+
+/*
+ * A station someone sent: /s/<station id>, the link the app's share button makes.
+ *
+ * On a phone with the app, the system opens the link in the app and this page is never
+ * seen (Universal Links and App Links, answered for in /.well-known/). Everyone else
+ * lands here: the name of the station, a way into the app, and where to get it.
+ *
+ * One static page serves every station (public/_redirects). The id is read from the
+ * address in the browser, and the station's name is asked of the directory from there.
+ */
+---
+
+<Layout
+  title={`A station for you · ${NAME}`}
+  description={`Someone sent you a radio station. Open it in ${NAME}, free for iPhone, Android, Mac, Windows and Linux.`}
+  hidden
+>
+  <Nav />
+  <main class="wrap shared">
+    <div class="shared__panel panel">
+      <p class="eyebrow">Someone sent you a station</p>
+      <h1 id="shared-name">A radio station</h1>
+      <p id="shared-from" class="shared__from" hidden></p>
+      <p id="shared-note" class="shared__note">It plays in {NAME}, the radio on a deck you can hold.</p>
+      <!-- Only where the app can be: a phone. The address is filled in from the link. -->
+      <p id="shared-open" class="shared__open" hidden>
+        <a id="shared-open-link" class="button" href="/">Open in {NAME}</a>
+      </p>
+    </div>
+
+    <section class="shared__get">
+      <h2>Don’t have {NAME} yet?</h2>
+      <p class="lead">It’s free, with no account and no ads. Get it, then open this link again.</p>
+      <StoreButtons />
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<script is:inline>
+  (() => {
+    const id = (location.pathname.match(/^\/s\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i) || [])[1]
+    const name = document.getElementById('shared-name')
+    const from = document.getElementById('shared-from')
+    const note = document.getElementById('shared-note')
+
+    if (!id) {
+      name.textContent = 'This link is not complete'
+      note.textContent = 'Ask for it again: a station’s link ends in a long code, and part of this one is missing.'
+      return
+    }
+
+    // The app's own address for the same station, for a phone where the link above opened the browser instead.
+    if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent)) {
+      document.getElementById('shared-open-link').href = `minkefm://s/${id.toLowerCase()}`
+      document.getElementById('shared-open').hidden = false
+    }
+
+    const hosts = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info']
+    // The directory's mirrors answer 503 in bursts, so one pass over them is not enough to give up on a name.
+    const pauses = [0, 2000, 5000]
+    const ask = async () => {
+      for (const pause of pauses) {
+        if (pause) await new Promise(resolve => setTimeout(resolve, pause))
+        for (const host of hosts) {
+          try {
+            const response = await fetch(`${host}/json/stations/byuuid/${id}`, { cache: 'no-store' })
+            if (!response.ok) continue
+            return (await response.json())[0] ?? null
+          }
+          catch {}
+        }
+      }
+      return undefined
+    }
+    ask().then((station) => {
+      // Not found, or the directory did not answer: the page stands as it is, and the app will say which.
+      if (!station || !station.name) return
+      name.textContent = station.name.trim()
+      document.title = `${station.name.trim()} · MinkeFM`
+      const place = [station.country, station.state].filter(Boolean).join(', ')
+      if (place) {
+        from.textContent = place
+        from.hidden = false
+      }
+    })
+  })()
+</script>
+
+<style>
+  .shared {
+    padding-block: clamp(24px, 5vw, 56px) clamp(56px, 8vw, 96px);
+  }
+  .shared__panel {
+    max-width: 720px;
+    padding: clamp(28px, 5vw, 48px);
+  }
+  .shared__panel .eyebrow {
+    color: var(--card-dim);
+  }
+  /* A station's name can run to a line of its own, so it is set smaller than a page title. */
+  .shared__panel h1 {
+    font-size: clamp(28px, 6vw, 44px);
+    color: var(--card-ink);
+    overflow-wrap: anywhere;
+  }
+  .shared__from {
+    margin-top: 8px;
+    font-weight: 700;
+  }
+  .shared__note {
+    margin-top: 16px;
+    color: var(--card-dim);
+  }
+  .shared__open {
+    margin-top: 24px;
+  }
+  /* The panel's links take its link colour; this one is a button and keeps the button's. */
+  .shared__panel a.button {
+    color: var(--accent-ink);
+  }
+  .shared__get {
+    margin-top: clamp(40px, 6vw, 64px);
+  }
+  .shared__get h2 {
+    margin-bottom: 8px;
+  }
+  .shared__get .lead {
+    margin-bottom: 24px;
+  }
+</style>

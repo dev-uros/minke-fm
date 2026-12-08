@@ -178,22 +178,31 @@ export async function searchStationsByName(query: string, genre: Genre): Promise
  */
 export async function fetchStationById(id: string, genre: Genre): Promise<FormattedStation | null> {
     let lastError: unknown = new Error('No radio-browser mirror could be reached');
-    for (const host of API_HOSTS) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
-        try {
-            const response = await fetch(`${host}/json/stations/byuuid/${encodeURIComponent(id)}`,
-                {cache: 'no-store', signal: controller.signal});
-            if (!response.ok) throw new Error(`${host} responded ${response.status}`);
-            return formatStations(await response.json() as Station[], genre)[0] ?? null;
-        } catch (error) {
-            lastError = error;
-        } finally {
-            clearTimeout(timeout);
+    // Round the mirrors more than once, as for a genre: they answer 503 in bursts,
+    // and a link someone was sent should not come to nothing because of one.
+    for (let round = 0; round <= LOOKUP_RETRY_DELAYS_MS.length; round++) {
+        if (round > 0) await new Promise(resolve => setTimeout(resolve, LOOKUP_RETRY_DELAYS_MS[round - 1]));
+
+        for (const host of API_HOSTS) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+            try {
+                const response = await fetch(`${host}/json/stations/byuuid/${encodeURIComponent(id)}`,
+                    {cache: 'no-store', signal: controller.signal});
+                if (!response.ok) throw new Error(`${host} responded ${response.status}`);
+                return formatStations(await response.json() as Station[], genre)[0] ?? null;
+            } catch (error) {
+                lastError = error;
+            } finally {
+                clearTimeout(timeout);
+            }
         }
     }
     throw lastError;
 }
+
+/** Shorter than a genre's: someone is looking at the screen, waiting for one station. */
+const LOOKUP_RETRY_DELAYS_MS = [2_000, 4_000];
 
 export interface CachedStations {
     stations: FormattedStation[];

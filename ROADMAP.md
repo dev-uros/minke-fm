@@ -59,8 +59,15 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
 - Provera na uređajima: ekran sa bedževima, „Other“ i pretraga gledani su samo u probnom
   pregledaču; brojač je meren na emulatoru i simulatoru, ne na pravom telefonu (na iOS-u nisu
   probani jačina nula i pauza).
-- iOS arhiva za App Store pod Xcode-om 27.2 još nije pravljena (prošao je debug build za
-  simulator).
+- iOS arhiva za App Store pod Xcode-om 27.2: **napravljena 2026-12-08** (1.0.1, build 12, novi
+  profil sa Associated Domains). Release build traži Rust dodatak `llvm-tools`
+  (`rustup component add llvm-tools`); bez njega linkovanje pada na „Undefined symbols
+  _init_plugin_player…“. Posle instalacije treba `cargo clean --release --target
+  aarch64-apple-ios -p tauri -p tauri-plugin-opener -p minke-fm`. Log prijavi 166 upozorenja
+  „duplicate symbol“ (Tauri Swift kod je i u `tauri` i u našem paketu); isti takav release build
+  na simulatoru se pokreće, svira i broji, pa su bezopasna.
+- Test buildovi 2026-12-08: Android AAB 1012 i iOS arhiva 12, oba 1.0.1, za interno testiranje
+  i TestFlight.
 - Molba za ocenu: na Androidu i Macu pravi prozor još niko nije video. Android se vidi tek na
   kopiji instaliranoj iz Play-a (interno testiranje), Mac tek na kopiji iz App Store-a.
 - Deljenje, da link otvara aplikaciju a ne sajt:
@@ -70,7 +77,7 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
   - **Google: urađeno 2026-12-08.** Otisak ključa iz Play Console (90:FA:76…87:79) je u
     `site/public/.well-known/assetlinks.json`, uz ključ za sideload. Play pokazuje i „Previous
     app signing keys“ (26. 10. 2026, 0 % instalacija); ako taj ima drugačiji otisak, dodati i njega.
-  - Sajt mora biti objavljen (push) pre provere https linka na telefonima.
+  - Sajt je objavljen 2026-12-08: `/s/<id>` i oba fajla u `/.well-known/` se služe ispravno.
 - Verzija još nije podignuta: `package.json` / `tauri.conf.json` su 1.0.1, iOS `Info.plist`
   1.0.0 (Tauri CLI ga pri svakom iOS buildu sam digne na verziju iz konfiguracije).
 - Ako 19,5 MB za „Other“ pod žanrovima smeta na telefonu: CSV oblik je upola manji.
@@ -216,6 +223,9 @@ Detalji svake stavke su niže u ovom spisku.
     fajl kao JSON); Android emulator – link otvara i ugašenu i pokrenutu aplikaciju i pušta
     stanicu, meni za deljenje se otvara; iOS simulator – meni za deljenje se otvara, a link
     poslat pokrenutoj aplikaciji pušta stanicu (FIP, sa toastom „Shared station“).
+  - Traženje stanice iz linka obilazi servere direktorijuma tri puta (pauze 2 i 4 s): te
+    večeri su oba vraćala 503 u naletima, pa je link bez toga povremeno završavao porukom
+    „Could not reach the station directory“.
   - Nije provereno: https link bez potvrde na pravom telefonu (traži objavljen sajt i korake
     iz „Pre objave“); na iOS-u link koji pokreće ugašenu aplikaciju (simulator za `minkefm://`
     traži ručnu potvrdu „Open“).

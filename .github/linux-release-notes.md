@@ -1,5 +1,13 @@
 MinkeFM for Linux. Pick one file for your system:
 
+**New in 1.1.0**
+
+- "Other" under Genres and Countries: thousands of stations that had no tag or no country.
+- Search all stations by name, not just the ones in the current genre.
+- Listening stats and badges for every genre and country you listen to (press S).
+- Copy a link to the station that is playing (press C). On a phone with MinkeFM the link opens it there.
+- The same stream listed under many names now appears once, and adverts are no longer shown as the song that is playing.
+
 | System | File | Install |
 |---|---|---|
 | Ubuntu, Debian, Mint, Pop!_OS | `MinkeFM_*_amd64.deb` | `sudo apt install ./MinkeFM_*_amd64.deb` |

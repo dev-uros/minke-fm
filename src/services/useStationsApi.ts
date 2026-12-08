@@ -2,7 +2,7 @@ import {FormattedStation, Genre, Station} from "../types";
 import {formatStations} from "./useStationFormat.ts";
 import {clearGenres, readGenre, writeGenre} from "./useStationCache.ts";
 import {OTHER_GENRE, stationListPath} from "./otherStations.ts";
-import {genreOfTags} from "./useGenres.ts";
+import {genreForStation} from "./useGenres.ts";
 import {fold, searchBy} from "./search.ts";
 import {rememberStationCount} from "./useStationCounts.ts";
 
@@ -117,6 +117,10 @@ export async function fetchGenre(genre: Genre): Promise<FormattedStation[]> {
     throw lastError;
 }
 
+/** Files a station under the genre it should play under, given the one that is open. */
+const underItsGenre = (open: Genre) => (station: FormattedStation): FormattedStation =>
+    ({...station, type: genreForStation(station, open)});
+
 const SEARCH_TIMEOUT_MS = 15_000;
 /** Asked of the directory per search; the best of them are then ranked here. */
 const SEARCH_LIMIT = 300;
@@ -136,8 +140,10 @@ export const SEARCH_MIN_LENGTH = 3;
  * word typed, the one that narrows most, and the forgiving part - word order,
  * accents, the other words - is done here by the same search the lists use.
  *
- * The stations come back filed under `genre`, the one being browsed, so playing one
- * does not switch genre: next and previous carry on from where the search was made.
+ * A station that belongs to `genre`, the one being browsed, comes back filed under
+ * it, so playing it does not switch genre. Any other comes back under its own
+ * (`genreForStation`): the search reaches the whole directory, and a rock station
+ * found from "classical" used to play with the deck still reading "classical".
  */
 export async function searchStationsByName(query: string, genre: Genre): Promise<FormattedStation[]> {
     const word = fold(query).split(' ').sort((a, b) => b.length - a.length)[0] ?? '';
@@ -158,7 +164,7 @@ export async function searchStationsByName(query: string, genre: Genre): Promise
         try {
             const response = await fetch(`${host}/json/stations/search?${params}`, {cache: 'no-store', signal: controller.signal});
             if (!response.ok) throw new Error(`${host} responded ${response.status}`);
-            const found = formatStations(await response.json() as Station[], genre);
+            const found = formatStations(await response.json() as Station[], genre).map(underItsGenre(genre));
             return searchBy(found, query, station => [station.name]);
         } catch (error) {
             lastError = error;
@@ -173,12 +179,11 @@ export async function searchStationsByName(query: string, genre: Genre): Promise
  * One station by its directory id - what a shared link carries (useSharedStation.ts).
  *
  * Null when the directory answered and has no such station, or has it marked as
- * not working; a throw when no mirror answered at all. Filed under its own genre,
- * read from its tags (`genreOfTags`): the deck then names what is playing, and next
- * and previous step through stations like it rather than through whatever genre
- * happened to be open when the link arrived.
+ * not working; a throw when no mirror answered at all. Filed as a station found
+ * by search is (`genreForStation`): under `genre`, the one being browsed, when it
+ * belongs there, and under its own otherwise.
  */
-export async function fetchStationById(id: string): Promise<FormattedStation | null> {
+export async function fetchStationById(id: string, genre: Genre): Promise<FormattedStation | null> {
     let lastError: unknown = new Error('No radio-browser mirror could be reached');
     // Round the mirrors more than once, as for a genre: they answer 503 in bursts,
     // and a link someone was sent should not come to nothing because of one.
@@ -192,8 +197,8 @@ export async function fetchStationById(id: string): Promise<FormattedStation | n
                 const response = await fetch(`${host}/json/stations/byuuid/${encodeURIComponent(id)}`,
                     {cache: 'no-store', signal: controller.signal});
                 if (!response.ok) throw new Error(`${host} responded ${response.status}`);
-                const found = await response.json() as Station[];
-                return formatStations(found, genreOfTags(found[0]?.tags))[0] ?? null;
+                const found = formatStations(await response.json() as Station[], genre)[0];
+                return found ? underItsGenre(genre)(found) : null;
             } catch (error) {
                 lastError = error;
             } finally {

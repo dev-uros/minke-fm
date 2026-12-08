@@ -70,9 +70,10 @@ describe('searching the whole directory by name', () => {
         expect(url.pathname).toBe('/json/stations/search');
         expect(url.searchParams.get('name')).toBe('vorarlberg');
         expect(url.searchParams.get('hidebroken')).toBe('true');
-        // Only the one with every word, filed under the genre being browsed.
+        // Only the one with every word. It has no tags, as the real one did when it
+        // dropped out of every genre, so it plays under "Other", not under "jazz".
         expect(found.map(s => s.id)).toEqual(['c']);
-        expect(found[0].type).toBe('jazz');
+        expect(found[0].type).toBe('other:genre');
     });
 
     it('does not ask for a word or two letters', async () => {

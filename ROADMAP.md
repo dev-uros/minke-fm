@@ -71,6 +71,8 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
 - Test buildovi 2026-12-08, oba 1.0.1, za interno testiranje i TestFlight: iOS arhiva 12;
   Android AAB 1012 (uploadovan, bez ponovnih pokušaja pri otvaranju linka) pa 1013 (sa njima).
   Zatim Android 1014 i iOS 13, sa deljenom stanicom pod svojim žanrom.
+- Verzija **1.1.0** od 2026-12-08 (odlučeno istog dana), na svim platformama. Buildovi 1.1.0:
+  Android 1015, iOS 14, Mac 3; Linux i Windows preko tagova `linux-v1.1.0` / `windows-v1.1.0`.
 - Molba za ocenu: na Androidu i Macu pravi prozor još niko nije video. Android se vidi tek na
   kopiji instaliranoj iz Play-a (interno testiranje), Mac tek na kopiji iz App Store-a.
 - Deljenje, da link otvara aplikaciju a ne sajt:
@@ -81,8 +83,6 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
     `site/public/.well-known/assetlinks.json`, uz ključ za sideload. Play pokazuje i „Previous
     app signing keys“ (26. 10. 2026, 0 % instalacija); ako taj ima drugačiji otisak, dodati i njega.
   - Sajt je objavljen 2026-12-08: `/s/<id>` i oba fajla u `/.well-known/` se služe ispravno.
-- Verzija još nije podignuta: `package.json` / `tauri.conf.json` su 1.0.1, iOS `Info.plist`
-  1.0.0 (Tauri CLI ga pri svakom iOS buildu sam digne na verziju iz konfiguracije).
 - Ako 19,5 MB za „Other“ pod žanrovima smeta na telefonu: CSV oblik je upola manji.
 
 Detalji svake stavke su niže u ovom spisku.
@@ -211,10 +211,14 @@ Detalji svake stavke su niže u ovom spisku.
   - Slanje: na telefonu strelica pored zvezdice otvara sistemski meni za deljenje (tekst
     „<ime> on MinkeFM“ + link). Na desktopu taster **C** ili ista strelica kopira link.
   - Prijem: sistem predaje link aplikaciji (`RunEvent::Opened`, `src-tauri/src/share.rs`), stanica
-    se traži po id-u (`fetchStationById`) i pušta pod svojim žanrom: prvi njen tag koji postoji u
-    izboru žanrova, inače njen prvi tag, a bez tagova „Other“ (`genreOfTags`). Prvobitno se
-    vodila pod žanrom koji je bio otvoren, pa je kasetica pisala „classical“ dok svira rok
-    stanica (prijavljeno na probi 2026-12-08). Radi i kad je aplikacija bila ugašena: link čeka dok se stranica
+    se traži po id-u (`fetchStationById`) i pušta po istom pravilu kao stanica nađena pretragom
+    svih stanica (`genreForStation` u `useGenres.ts`): ako pripada žanru ili zemlji koji su
+    otvoreni, ostaje tu; inače ide pod svoj žanr – prvi njen tag koji postoji u izboru žanrova
+    (ili ga sadrži), a ako takvog nema, „Other“. Prvobitno su se obe vodile pod žanrom koji je
+    bio otvoren, pa je kasetica pisala „classical“ dok svira rok stanica, i vreme slušanja se
+    brojalo pogrešnom žanru (prijavljeno na probi 2026-12-08). Međuverzija „inače prvi tag“
+    je na emulatoru dala „california (0)“ za Radio Paradise, pa je zamenjena sa „Other“.
+    Radi i kad je aplikacija bila ugašena: link čeka dok se stranica
     ne javi (`take_shared_station`). Logika na strani: `src/services/useSharedStation.ts`.
   - Android: dva filtera u manifestu, https (`autoVerify`) i `minkefm://s/<id>`. iOS: Associated
     Domains `applinks:minkefm.fifthguild.com` i šema `minkefm`.

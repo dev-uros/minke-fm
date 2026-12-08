@@ -254,6 +254,7 @@ const closeToast = () => {
  * phone that has the app the link opens it there; here it is only made.
  */
 const {share: shareStation, start: startSharedStations} = useSharedStation(false, {
+  genre: () => currentGenre.value,
   play: station => streamStation(station),
   say: (title, message) => {
     toastTitle.value = title;

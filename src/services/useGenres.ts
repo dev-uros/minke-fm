@@ -214,17 +214,57 @@ const CATALOGUE_GENRES = new Set(GENRE_CATALOGUE.map(option => option.name));
 
 /**
  * The genre to file a station under when it did not come from a genre's list - one
- * that arrived as a shared link. `tags` are the station's own, comma separated, as
- * the directory lists them.
+ * that arrived as a shared link, or was found by searching the whole directory.
+ * `tags` are the station's own, comma separated, as the directory lists them.
  *
- * The first of its tags that the picker offers, since that is a genre with a name
- * and a list worth stepping through; failing that its first tag, which is playable
- * like any other; and "Other" for a station with no tags, which is where the
- * picker keeps those.
+ * The first of its tags that the picker offers: a genre with a name and a list
+ * worth stepping through. A tag that only contains one counts too ("classic rock
+ * radio"), the longest such genre winning. With none, "Other".
+ *
+ * Not simply its first tag: stations tag themselves with anything. Radio Paradise
+ * is "california, eclectic, free, internet, non-commercial, paradise, radio", and
+ * filed by its first tag the deck read "california (0)".
  */
 export function genreOfTags(tags: string | undefined): Genre {
     const own = (tags ?? '').split(',').map(normalizeGenreInput).filter(Boolean);
-    return own.find(tag => CATALOGUE_GENRES.has(tag)) ?? own[0] ?? OTHER_GENRE;
+    const exact = own.find(tag => CATALOGUE_GENRES.has(tag));
+    if (exact) return exact;
+    for (const tag of own) {
+        const words = ` ${tag} `;
+        const within = GENRE_CATALOGUE
+            .map(option => option.name)
+            .filter(name => words.includes(` ${name} `))
+            .sort((a, b) => b.length - a.length)[0];
+        if (within) return within;
+    }
+    return OTHER_GENRE;
+}
+
+/**
+ * The genre a station plays under when it was not picked from a genre's own list:
+ * one found by searching the whole directory, or one that arrived as a link.
+ *
+ * It stays under `open`, the genre or country being browsed, when it belongs
+ * there - a rock station found while in rock, a Serbian one found while in Serbia -
+ * so next and previous carry on from where the listener was. Otherwise it goes
+ * under its own genre (`genreOfTags`): the deck has to name what is playing, and
+ * its listening time has to count towards that, not towards whatever was open.
+ */
+export function genreForStation(station: {tags?: string, countryCode?: string}, open: Genre): Genre {
+    const own = (station.tags ?? '').split(',').map(normalizeGenreInput).filter(Boolean);
+    const code = (station.countryCode ?? '').toUpperCase();
+    if (open) {
+        if (isCountryGenre(open)) {
+            if (code && code === countryCodeOf(open)) return open;
+        } else if (isOther(open)) {
+            // "Other" holds the stations with no genre, or with no country.
+            if (open === OTHER_GENRE ? own.length === 0 : !code) return open;
+        } else if (own.some(tag => tag.includes(open))) {
+            // The directory files a station under a genre when any of its tags contains the word.
+            return open;
+        }
+    }
+    return genreOfTags(station.tags);
 }
 
 /** Anything the user types is a valid tag; this only tidies it. */

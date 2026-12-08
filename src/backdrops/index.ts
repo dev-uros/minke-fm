@@ -18,6 +18,7 @@ import {WORLD} from './world';
 import {GOSPEL} from './gospel';
 import {SCREEN} from './screen';
 import {ERAS} from './eras';
+import {OTHER} from './other';
 
 export type {Backdrop} from './pixel';
 
@@ -46,6 +47,8 @@ export const BACKDROPS: Record<string, Backdrop[]> = {
     gospel: GOSPEL,
     screen: SCREEN,
     eras: ERAS,
+    // Not a kind of music: the two "Other" lists (services/otherStations.ts), which could be anything.
+    other: OTHER,
 };
 
 /** A random backdrop for the scene, never the one already showing. */

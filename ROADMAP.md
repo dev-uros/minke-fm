@@ -73,6 +73,9 @@ Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
   Zatim Android 1014 i iOS 13, sa deljenom stanicom pod svojim žanrom.
 - Verzija **1.1.0** od 2026-12-08 (odlučeno istog dana), na svim platformama. Buildovi 1.1.0:
   Android 1015, iOS 14, Mac 3; Linux i Windows preko tagova `linux-v1.1.0` / `windows-v1.1.0`.
+  Android je na internom testiranju, iOS i Mac na TestFlightu. **Linux i Windows 1.1.0 su
+  objavljeni** i sajt vodi na njih. Tagovi su jednom pomereni (prvi buildovi nisu imali ispravku
+  žanra za pretragu), od čega su izdanja na GitHubu postala nacrti i morala ručno da se objave.
 - Molba za ocenu: na Androidu i Macu pravi prozor još niko nije video. Android se vidi tek na
   kopiji instaliranoj iz Play-a (interno testiranje), Mac tek na kopiji iz App Store-a.
 - Deljenje, da link otvara aplikaciju a ne sajt:

@@ -1,5 +1,6 @@
 import {ref, type Ref} from "vue";
 import type {Genre} from "../types";
+import {knownStationCount} from "./useStationCounts.ts";
 
 /**
  * Radio by country. A country is tuned into the same way a genre is: it is a "genre"
@@ -126,7 +127,9 @@ const toOptions = (counts: CountryCount[]): CountryOption[] =>
             code: entry.name,
             name: countryName(entry.name),
             aliases: ALIASES[entry.name] ?? [],
-            stationCount: entry.stationcount
+            // What the country's list really came to, once it has been loaded: the
+            // directory counts the duplicates the list leaves out.
+            stationCount: knownStationCount(countryGenre(entry.name)) ?? entry.stationcount
         }))
         // A code the system has no name for is not a country anyone is looking for.
         .filter(option => option.name !== option.code)

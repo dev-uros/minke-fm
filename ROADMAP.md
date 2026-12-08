@@ -35,8 +35,122 @@ Predlozi iz pregleda koda (2026-10-23). Poređano po odnosu korist / trud.
   ga; sajt ga objavljuje na `/stations.json`, a aplikacija ga preuzima jednom nedeljno
   (`useRemoteFallback.ts`). Spakovani fajl ostaje za prvo pokretanje bez interneta.
 
+### Sledeći update (dogovoreno 2026-12-08)
+
+Sve ovo izlazi kao **jedan update** (odlučeno 2026-12-08), posle 1.0.1.
+
+**Gde smo stali (2026-12-08 uveče):**
+
+| Stavka | Stanje |
+|---|---|
+| „Other“ u oba spiska + pretraga svih stanica po imenu | urađeno |
+| Scena pozadine `other`; pozadina pod zemljom po tagovima stanice | urađeno |
+| Broj stanica u izboru žanra jednak onom na kasetici | urađeno |
+| Brojač slušanja (nativan na Androidu i iOS-u) | urađeno |
+| Ekran „Listening stats“ sa bedževima po temi | urađeno |
+| iOS build pod Xcode-om 27.2 (`swift-rs` 1.0.9) | urađeno |
+| **Molba za ocenu** | sledeće; brojač postoji. Predlog praga: 3 h slušanja i 3 različita dana, jednom po verziji – čeka potvrdu |
+| **Deljenje sa deep linkom** | nije početo; prvo odlučiti šta se deli (stanica, omiljene, bedž) |
+| Prijavljivanje klikova, Yurd FM reklama u naslovu | sitnice, mogu u isti update |
+
+**Pre objave:**
+- Provera na uređajima: ekran sa bedževima, „Other“ i pretraga gledani su samo u probnom
+  pregledaču; brojač je meren na emulatoru i simulatoru, ne na pravom telefonu (na iOS-u nisu
+  probani jačina nula i pauza).
+- iOS arhiva za App Store pod Xcode-om 27.2 još nije pravljena (prošao je debug build za
+  simulator).
+- Verzija još nije podignuta: `package.json` / `tauri.conf.json` su 1.0.1, iOS `Info.plist`
+  1.0.0 (Tauri CLI ga pri svakom iOS buildu sam digne na verziju iz konfiguracije).
+- Ako 19,5 MB za „Other“ pod žanrovima smeta na telefonu: CSV oblik je upola manji.
+
+Detalji svake stavke su niže u ovom spisku.
+
+- [x] **„Other“ u oba spiska + pretraga svih stanica po imenu** (2026-12-08, još nije
+  objavljeno). Povod: Antenne Vorarlberg Classic Rock i dalje radi, ali joj je
+  zapis 2026-10-12 ostao bez tagova, pa je nije bilo ni u jednom žanru.
+  - **Genres → Other** (`other:genre`): stanice bez ijednog taga, 17.396 u direktorijumu
+    (četvrtina svih), 16.079 posle izbacivanja duplikata. **Countries → Other**
+    (`other:country`): stanice bez zemlje, 1.133 (1.005 posle duplikata). Time je i onih 806
+    stanica koje nisu imale ni tag ni zemlju (Radio 538, Al Jazeera Arabic…) prvi put dostupno.
+  - radio-browser ih vraća direktno: `bytagexact/` i `bycountrycodeexact/` sa praznom
+    vrednošću. Ključevi i putanje su u `src/services/otherStations.ts`; sve ostalo (keš,
+    rezervni spisak, next/previous, omiljeni) radi kao za zemlje.
+  - Spisak bez taga je 19,5 MB u jednom odgovoru (server ne kompresuje), pa ima duži rok
+    čekanja (180 s) i keš od 7 dana umesto 12 h. Učitava se tek kad neko otvori „Other“;
+    dotle svira 20 stanica iz rezervnog spiska. CSV oblik istog odgovora je upola manji
+    (izmereno 0,55 MB naspram 1,14 MB na 1.000 stanica), ako ovo bude smetalo na telefonu.
+  - Nedeljni posao pravi i ta dva spiska (po 20). `npm run fallback:stations -- <ključ…>`
+    osvežava samo navedene ključeve.
+  - **Pretraga po imenu**: u listi stanica, čim se nešto ukuca (bar 3 slova), poslednji red je
+    „Search all stations for …“ (ili Enter). Pita server
+    (`/json/stations/search?name=<najduža reč>`, do 300), a redosled reči i ostale reči sređuje
+    `search.ts`. Server ne razlikuje velika slova ni akcente, ali ne prašta greške u kucanju.
+    Nađena stanica se vodi pod žanrom iz kog je tražena, pa „sledeća“ nastavlja tamo.
+  - Nova scena pozadine `other` (desktop): predajnik na brdu, globus sa signalima, skala
+    starog radija (`src/backdrops/other/`).
+  - Pozadina pod zemljom ide po tagovima stanice koja svira (prvi tag koji pripada nekoj
+    sceni), a bez takvog taga dobija scenu `other`. Ranije je svaka zemlja dobijala scenu
+    country muzike, jer je pravilo hvatalo reč „country“ iz ključa `country:rs`. Stanice
+    zato sada pamte i svoje tagove (`FormattedStation.tags`); ranije sačuvane ih nemaju dok
+    se spisak ne osveži.
+  - Omiljena stanica iz drugog žanra: pozadina sada prati ono što svira, a kasetica više ne
+    piše „(0)“. Spisak se uzima iz keša; ako ga nema, desktop ga učita, a telefon i dalje
+    čeka dok ne zatreba (mobilni internet).
+
+- [x] **Broj stanica u izboru žanra jednak onom na kasetici** (2026-12-08, opcija (a)) – izbor
+  žanra je prikazivao broj za tačan tag (`/json/tags`: rock 2.846, gypsy 3), a lista se učitava
+  sa `bytag/`, što hvata svaki tag koji sadrži tu reč (rock 4.414 posle duplikata, gypsy 5).
+  Lista je ostala široka; stvaran broj se pamti čim se spisak učita, iz mreže ili iz keša
+  (`src/services/useStationCounts.ts`), i prikazuje umesto broja iz direktorijuma. Važi i za
+  zemlje (Serbia 396 → 365) i za oba „Other“, koji ranije nisu imali broj. Žanr koji svira
+  uzima broj pravo sa liste. Žanr koji nikad nije otvoren i dalje pokazuje broj direktorijuma.
+
 - [ ] **Prijavljivanje klikova radio-browser-u** – poziv na `/json/url/{stationuuid}` kad
   stanica krene da svira. Pomaže njihovom `clickcount` rangiranju, na koje se oslanjamo.
+
+- [ ] **Molba za ocenu u aplikaciji** – sistemski prozor za ocenu (In-App Review na
+  Androidu, `SKStoreReviewController` na iOS-u i Macu), jer zadovoljni korisnici sami skoro
+  nikad ne ocenjuju. Prikazati tek kad je korisnik stvarno slušao, npr. posle X sati
+  slušanja ukupno ili X dana korišćenja (prag odrediti), i to u mirnom trenutku: nikad pri
+  prvom pokretanju, posle greške ili dok se stanica učitava. Sistem sam ograničava koliko
+  često se prozor prikazuje, pa ne garantuje da će se pojaviti. Linux nema prodavnicu.
+
+- [x] **Brojač slušanja** (2026-12-08) – osnova za achievemente i molbu
+  za ocenu. Broji samo vreme dok se stvarno čuje: zvuk ide i jačina je iznad nule. Upisuje se
+  čim se ispuni minut, i odmah pri pauzi ili promeni stanice.
+  - Vodi se po „tagu“ `žanr|zemlja` (`rock|DE`): stanica puni žanr pod kojim je puštena i
+    zemlju iz koje emituje; puštena kroz zemlju puni samo zemlju (`|RS`). Sabiranje u ukupno /
+    po žanru / po zemlji je u `src/services/useListening.ts` (`listeningStats`).
+  - Android: `ListeningLedger.kt` uz `PlaybackService`, SharedPreferences `listening`. iOS: u
+    `PlayerPlugin.swift`, UserDefaults `listening.ledger`. Oba gledaju i jačinu telefona
+    (proverava se na 10 s, jer tasteri za jačinu ništa ne javljaju). Desktop: po pomeranju
+    `currentTime` `<audio>` elementa, localStorage `minke-fm:listening:v1`.
+  - Stanice sada pamte kod zemlje (`FormattedStation.countryCode`); za stare omiljene se kod
+    jednom dovuče iz direktorijuma (`lookUpCountryCode`).
+  - Izmereno: desktop (probni pregledač, lokalni strim): minut upisan na 60 s, 30 s na jačini 0
+    i 20 s pauze nisu ubrojani. Android emulator: 130 s zaključan ekran ubrojano, jačina
+    telefona 0 staje, vraćanje nastavlja, pauza sa zaključanog ekrana upisuje odmah. iOS
+    simulator: 180 s ubrojano, uključujući pozadinu; jačina 0 i pauza tamo nisu probani.
+  - iOS build pod Xcode-om 27.2 tada nije prolazio (rešeno istog dana, vidi „Usput, nije
+    hitno“ u §4), pa je za ovaj test aplikacija sklopljena ručno Xcode-om 26.3.
+  - Još nema ekrana: podaci se skupljaju, prikaz dolazi sa achievementima.
+
+- [x] **Achievementi / ekran „Listening stats“** (2026-12-08) – „fun
+  stats“, ne takmičenje. Bedž za svaki žanr iz kataloga (+ Other, + ručno ukucani koji su
+  slušani) i svaku zemlju iz izbora (+ Other), plus jedan za ukupno slušanje. Pet nivoa:
+  30 min, 3 h, 10 h, 30 h, 100 h (ukupno: 10, 50, 100, 250, 500 h).
+  - Prikazani su svi, sa napretkom; slušani su prvi, po vremenu. Klik otvara detalje: vreme,
+    koliko fali do sledećeg nivoa, i spisak nivoa sa datumom kad je koji dostignut.
+  - Bedž se crta iz izabrane teme (`AchievementBadge.vue`): nalepnica kasete (desktop i
+    Cassette), mesingana pločica (Transistor), ploča (Turntable), displej tjunera (Hi-fi),
+    piksel pločica (Pocket LCD). Nivo se vidi kao 1–5 oznaka, ne samo bojom.
+  - Ulaz: na telefonu dugme sa medaljom u gornjem levom uglu; na desktopu taster **S** i
+    „· X h listened“ pored statusa. Novi nivo javlja toast dok je aplikacija otvorena.
+  - Datumi nivoa se čuvaju u localStorage (`minke-fm:achievements:v1`), po trenutku kad ih
+    stranica vidi; na telefonu to može biti malo posle stvarnog trenutka (brojanje ide i sa
+    zaključanim ekranom, stranica ne).
+  - Logika: `src/services/useAchievements.ts`. Provereno u probnom pregledaču na desktopu i
+    u svih pet tema; na emulatoru i simulatoru ekran nije gledan.
 
 - [ ] **Deljenje omiljenih ("mikstejp")** – napravljeno pa skinuto 2026-11-19 na zahtev, za
   kasnije. Ideja: omiljene kao link + QR (ime trake i uuid-ovi stanica iza `#`, bez servera),
@@ -182,6 +296,13 @@ je na commitu 1.0.0 (iOS 11); Android je posle toga morao na 1010 (16 KB poravna
 - Provera pre objave (skripta): poravnanje .so, manifest (portrait, AD_ID, cleartext),
   brojevi verzija, potpis, da sledeći update prođe bez vraćanja.
 - Do aprila 2027: macOS Tahoe 26.6+ i Xcode 27 (Apple traži iOS 27 SDK).
+- **iOS build pod Xcode-om 27.2: rešeno 2026-12-08.** `tauri ios build` je padao u build
+  skripti `tauri` crate-a dok prevodi svoj Swift paket („clang dependency scanning failure …
+  AppKit“). Uzrok je bio `swift-rs` 1.0.7; sa 1.0.9 (`cargo update -p swift-rs`, zahtev podignut
+  u `Cargo.toml`) redovni build prolazi pod Xcode-om 27.2. Keš Swift paketa
+  (`target/aarch64-apple-ios*/*/build/*/out/swift-rs`, oko 1,7 GB) obrisan je istog dana; nije
+  potvrđeno da je brisanje bilo potrebno, ispravka je bila sama verzija. Stavka „Xcode 27“ iznad je
+  time gotova za build; ostaje objava sa iOS 27 SDK-om do aprila 2027.
 
 ### E. Posle odobrenja
 - [ ] Linkovi u sajtu (`site/src/constants.ts` → `STORES`): App Store
@@ -231,7 +352,8 @@ komentare prvih par sati. Slika sa svih 5 dekova: `store/promo/minkefm-decks.png
 - ~~r/lofi~~, ~~r/PixelArt~~ – preskočeno (odlučeno 2026-12-01): scene su u celosti AI-generisane, a te zajednice traže sopstveni rad i stroge su prema AI sadržaju. Snimci ostaju u `store/promo/backdrops/` za druge kanale (npr. TikTok / Reels).
 - [ ] **r/iosapps, glavni feed** – najranije ~2026-12-24 (app 30+ dana u storeu, nalog 90+ dana, 300+ karme, PCP sekcija, pricing flair, 1 objava / 30 dana). Tekst piše Uroš sam: AI-pisane objave se brišu (pravilo 6). Unos u App Shelf za decembar je urađen 2026-12-01, vidi gore; za januar ponovo početkom meseca.
 - [ ] **r/linux** – Linux verzija; posle r/linuxmint, najbolje kad repo dobije licencu i app bude na Flathubu (publika stroga prema samopromociji i zatvorenom kodu).
-- ~~r/serbia, r/programiranje~~ – preskočeno (odlučeno 2026-12-01): mala i neciljana publika, ciničan ton prema samopromociji.
+- [ ] **r/serbia** – vraćeno na listu 2026-12-05 (1. decembra je bilo preskočeno zbog male, neciljane publike i ciničnog tona prema samopromociji). Objaviti tek kad izađu tri dodatka iz §2: deljenje, molba za ocenu i achievementi. Detalji tih dodataka se definišu kasnije.
+- ~~r/programiranje~~ – preskočeno (odlučeno 2026-12-01): mala i neciljana publika, ciničan ton prema samopromociji.
 - [ ] **Show HN** – posle Mac App Store verzije. Kao tehnička priča (Tauri na 5 platformi, ICY relay, "correct or nothing" naslovi), ne reklama. Uroš piše tekst. Utorak–četvrtak ujutru po US vremenu.
 - ~~Product Hunt~~ – preskočeno: preplavljeno AI/SaaS launchevima, ne isplati se za besplatnu radio aplikaciju.
 - [ ] **Flathub** – vidi 4F; najveći doseg za Linux.

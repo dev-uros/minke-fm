@@ -2,6 +2,7 @@ package com.fifthguild.minkefm
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.net.Network
@@ -177,7 +178,13 @@ class PlaybackService : MediaLibraryService() {
                     hasPlayed = true
                     resetBackoff()
                 }
+                // Sound started or stopped: the listening time turns on or off with it.
+                ListeningLedger.sync()
             }
+
+            // Turned down to nothing, by the page or by the sleep timer's fade,
+            // is not listening.
+            override fun onVolumeChanged(volume: Float) = ListeningLedger.sync()
 
             override fun onPlayerError(error: PlaybackException) {
                 // The load policy's own retries are already spent by the time
@@ -189,6 +196,14 @@ class PlaybackService : MediaLibraryService() {
         })
 
         player = exo
+
+        // Listening time is counted here, where the sound is (ListeningLedger.kt).
+        val audio = getSystemService(AudioManager::class.java)
+        ListeningLedger.attach(this, { exo.isPlaying }) {
+            exo.isPlaying && exo.volume > 0f &&
+                (audio == null || audio.getStreamVolume(AudioManager.STREAM_MUSIC) > 0)
+        }
+
         // Tapping the player on the lock screen or in the shade opens the app.
         val openApp = PendingIntent.getActivity(
             this,
@@ -506,6 +521,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        ListeningLedger.detach()
         sleepHandler.removeCallbacksAndMessages(null)
         handler.removeCallbacksAndMessages(null)
         networkCallback?.let { callback ->

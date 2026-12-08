@@ -43,6 +43,11 @@ interface AudioEngineOptions {
      * that worked and has since gone down.
      */
     onStationDead: (source: AudioSource, everPlayed: boolean) => void;
+    /**
+     * Sound was produced for this many more seconds, at a volume above nothing.
+     * What listening time is counted from (useListening.ts).
+     */
+    onAudible?: (seconds: number) => void;
 }
 
 /** No audible data within this long after asking to connect => give up, retry. */
@@ -61,6 +66,11 @@ const BACKOFF_BASE_MS = 1_000;
 const BACKOFF_MAX_MS = 20_000;
 /** While offline there is no point backing off - just poll at a calm pace. */
 const OFFLINE_RETRY_MS = 4_000;
+/**
+ * The most one `timeupdate` may add to the listening time. They come four times a
+ * second; a hidden window's can be minutes apart and still be real listening.
+ */
+const MAX_PLAYHEAD_STEP_S = 600;
 
 export interface AudioEngine {
     state: Ref<PlaybackState>;
@@ -114,6 +124,23 @@ export function useAudioEngine(options: AudioEngineOptions): AudioEngine {
     let destroyed = false;
 
     const isCurrent = () => !destroyed && srcGen !== -1 && srcGen === generation;
+
+    /*
+     * Listening time is read off the playhead: `currentTime` moves only while the
+     * element is actually producing sound - not while it connects, buffers or sits
+     * paused, and not while the computer sleeps - so it needs no clock of its own
+     * and nothing to guard against a throttled timer in a hidden window.
+     */
+    let audibleFrom = 0;
+    const onPlayheadMoved = () => {
+        const now = el.currentTime;
+        const moved = now - audibleFrom;
+        audibleFrom = now;
+        // A new stream starts the playhead over; a jump is a seek, not listening.
+        if (moved <= 0 || moved > MAX_PLAYHEAD_STEP_S) return;
+        if (!isCurrent() || el.muted || el.volume <= 0) return;
+        options.onAudible?.(moved);
+    };
 
     /**
      * Pausing alone leaves the request open and buffering in the background.
@@ -262,6 +289,7 @@ export function useAudioEngine(options: AudioEngineOptions): AudioEngine {
     el.addEventListener('playing', onPlaying);
     el.addEventListener('progress', onProgress);
     el.addEventListener('timeupdate', onProgress);
+    el.addEventListener('timeupdate', onPlayheadMoved);
     el.addEventListener('ended', onEnded);
     el.addEventListener('error', onError);
     el.addEventListener('pause', onPause);
@@ -378,6 +406,7 @@ export function useAudioEngine(options: AudioEngineOptions): AudioEngine {
         el.removeEventListener('playing', onPlaying);
         el.removeEventListener('progress', onProgress);
         el.removeEventListener('timeupdate', onProgress);
+        el.removeEventListener('timeupdate', onPlayheadMoved);
         el.removeEventListener('ended', onEnded);
         el.removeEventListener('error', onError);
         el.removeEventListener('pause', onPause);

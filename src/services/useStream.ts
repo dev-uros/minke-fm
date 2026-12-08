@@ -13,6 +13,7 @@ import {refreshFallback} from "./useRemoteFallback.ts";
 import {loadLastStation, loadLastVolume, saveLastStation, saveLastVolume} from "./useLastSession.ts";
 import {useSleepTimer} from "./useSleepTimer.ts";
 import {recordTrack} from "./useTrackHistory.ts";
+import {listeningTag, lookUpCountryCode, useListening} from "./useListening.ts";
 
 export function useStream(mobile = false) {
 
@@ -48,6 +49,9 @@ export function useStream(mobile = false) {
     /** The genre as the deck shows it: a country by its name, not its key. */
     const currentGenreLabel = computed(() => genreLabel(currentGenre.value));
 
+    /** Listening time: counted by the player, filed under what the station is (useListening.ts). */
+    const listening = useListening(mobile);
+
     // Same interface either way. On Android playback lives in a Kotlin service
     // so it survives the screen locking; on desktop it is a webview <audio>.
     const shared = {
@@ -67,7 +71,7 @@ export function useStream(mobile = false) {
             // `sleepTimer` is created below; this only runs once it exists.
             onSleepTimerOver: () => sleepTimer.clear()
         })
-        : useAudioEngine(shared);
+        : useAudioEngine({...shared, onAudible: listening.add});
 
     /** Only the very first connect blanks the UI; reconnects keep the station visible. */
     const streamLoading = computed(() => engine.state.value === 'connecting');
@@ -123,10 +127,15 @@ export function useStream(mobile = false) {
         currentlyPlaying.value = station;
         currentGenre.value = station.type;
         resetNowPlaying();
+        if (genreList(station.type).length === 0) void showGenreOf(station);
 
         const request = ++playRequest;
         const url = await resolveStreamUrl(station.url);
         if (request !== playRequest) return;
+
+        // From here on, what is heard counts towards this station's genre and country.
+        listening.setTag(listeningTag(station));
+        if (!station.countryCode) void fileUnderCountry(station);
 
         engine.play({
             id: station.id,
@@ -135,6 +144,17 @@ export function useStream(mobile = false) {
             title: station.name,
             artist: genreLabel(station.type)
         });
+    };
+
+    /**
+     * A station saved before stations kept their country - an old favourite, a
+     * cached list - is looked up once, so its time reaches the country as well.
+     */
+    const fileUnderCountry = async (station: FormattedStation) => {
+        const countryCode = await lookUpCountryCode(station.id);
+        // By id: `currentlyPlaying` hands back a reactive copy, never `station` itself.
+        if (!countryCode || currentlyPlaying.value?.id !== station.id) return;
+        listening.setTag(listeningTag({...station, countryCode}));
     };
 
     /**
@@ -353,6 +373,24 @@ export function useStream(mobile = false) {
         }
     };
 
+    /**
+     * A station played without its genre's list - a favourite, mostly - left the
+     * deck reading "rock (0)". What the device already has is shown at once, and
+     * costs nothing. With nothing cached, the desktop fetches the list; the phone
+     * still waits until it is needed (above), since that is someone's mobile data.
+     */
+    const showGenreOf = async (station: FormattedStation) => {
+        const genre = station.type;
+        const cached = await loadCachedGenre(genre).catch(() => null);
+        if (genreList(genre).length > 0) return;
+        if (cached?.stations.length) {
+            stations.value = {...stations.value, [genre]: cached.stations};
+            return;
+        }
+        // By id: `currentlyPlaying` hands back a reactive copy, never `station` itself.
+        if (!mobile && currentlyPlaying.value?.id === station.id) void ensureStations(genre);
+    };
+
     /** For the callers that only know they are about to show the list. */
     const ensureCurrentStations = () => ensureStations(currentGenre.value);
 
@@ -405,6 +443,9 @@ export function useStream(mobile = false) {
     // answered is not what the next start tries first.
     watch(isPlaying, playing => {
         if (playing && currentlyPlaying.value) saveLastStation(currentlyPlaying.value);
+        // Paused, dropped or stopped: what was heard so far is written down now,
+        // rather than waiting for a minute that may never fill.
+        if (!playing) listening.flush();
     });
 
     // Into the history as soon as it is confirmed, and again when its album
@@ -466,6 +507,7 @@ export function useStream(mobile = false) {
         streamStation,
         reloadStream,
         effectiveVolume,
+        listeningLedger: listening.ledger,
         sleepTimeLeft: sleepTimer.timeLeft,
         cycleSleepTimer: sleepTimer.cycle,
         cancelSleepTimer: sleepTimer.cancel,

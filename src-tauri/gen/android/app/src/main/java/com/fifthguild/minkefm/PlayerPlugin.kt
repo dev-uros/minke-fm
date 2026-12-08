@@ -43,6 +43,12 @@ class SleepArgs {
     var durationMs: Long = 0
 }
 
+@InvokeArg
+class TagArgs {
+    /** What the playing station's listening time counts towards. */
+    var tag: String = ""
+}
+
 /**
  * The frontend's window onto the playback service.
  *
@@ -110,6 +116,13 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
 
         PlaybackService.onSleepTimerOver = { paused ->
             trigger("sleep", JSObject().put("paused", paused))
+        }
+
+        // Listening time is counted by the service; the page hears of each
+        // minute as it fills, when it is awake to.
+        ListeningLedger.init(activity)
+        ListeningLedger.onMinute = { tag, seconds ->
+            trigger("listening", JSObject().put("tag", tag).put("seconds", seconds))
         }
     }
 
@@ -267,6 +280,23 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
         // The service's timer lives on the main looper; commands arrive elsewhere.
         activity.runOnUiThread { PlaybackService.setSleepTimer(args.durationMs) }
         invoke.resolve()
+    }
+
+    /** What the station now playing counts towards: a genre and a country, as the page files them. */
+    @Command
+    fun setListeningTag(invoke: Invoke) {
+        val args = invoke.parseArgs(TagArgs::class.java)
+        // The ledger lives on the main looper, with the player it watches.
+        activity.runOnUiThread { ListeningLedger.setTag(args.tag) }
+        invoke.resolve()
+    }
+
+    /** Seconds listened per tag, up to this moment. */
+    @Command
+    fun listening(invoke: Invoke) {
+        activity.runOnUiThread {
+            invoke.resolve(JSObject().put("entries", ListeningLedger.snapshot()))
+        }
     }
 
     @Command

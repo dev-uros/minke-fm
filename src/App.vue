@@ -7,13 +7,15 @@ import SaveStation from "./components/SaveStation.vue";
 import {useStream} from "./services/useStream.ts";
 import {FormattedStation, Genre} from "./types";
 import {useFavorites} from "./services/useFavorites.ts";
-import {useBackdrop} from "./services/useBackdrop.ts";
+import {backdropFollowsStation, useBackdrop} from "./services/useBackdrop.ts";
 import BackdropCanvas from "./components/BackdropCanvas.vue";
 import ToastMessage from "./components/ToastMessage.vue";
 import FavoritesListModal from "./components/FavoritesListModal.vue";
 import HelpModal from "./components/HelpModal.vue";
 import StationListModal from "./components/StationListModal.vue";
 import NowPlayingModal from "./components/NowPlayingModal.vue";
+import StatsModal from "./components/StatsModal.vue";
+import {formatListened, useStats} from "./services/useAchievements.ts";
 import {useTray} from "./services/useTray.ts";
 import {useMediaSession} from "./services/useMediaSession.ts";
 
@@ -52,6 +54,7 @@ const {
   cycleSleepTimer,
   cancelSleepTimer,
   wakeSleepTimer,
+  listeningLedger,
   online
 } = useStream();
 
@@ -79,14 +82,21 @@ const togglePlayer = () => {
   toggleStream();
 }
 
-const {backdrop, setGenre: setBackdropFor} = useBackdrop();
+const {backdrop, setGenre: setBackdropFor, follow: followWithBackdrop} = useBackdrop();
 
 const setGenre = (genre: Genre) => {
   void changeGenre(genre);
-  setBackdropFor(genre);
+  // A country's backdrop comes from its station, which is not known yet.
+  if (!backdropFollowsStation(genre)) setBackdropFor(genre);
 }
 
-const changeBackdrop = () => setBackdropFor(currentGenre.value);
+const changeBackdrop = () => setBackdropFor(currentGenre.value, currentlyPlaying.value?.tags);
+
+// Whatever starts playing, however it was reached: a favourite from another genre
+// used to leave the previous genre's picture up.
+watch(currentlyPlaying, station => {
+  if (station) followWithBackdrop(station.type, station.tags);
+});
 
 /**
  * Whether the keystroke is going into a text field.
@@ -146,6 +156,9 @@ const onKeyDown = (event: KeyboardEvent) => {
     if (!streamLoading.value) {
       toggleShuffle()
     }
+  }
+  if (event.code === 'KeyS') {
+    statsModal.value = !statsModal.value;
   }
 }
 /**
@@ -208,7 +221,7 @@ onMounted(async () => {
     stationsLoadingError.value = true;
   }
   // Pick a backdrop for whatever genre we started on.
-  setBackdropFor(currentGenre.value);
+  setBackdropFor(currentGenre.value, currentlyPlaying.value?.tags);
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("wheel", onWheel);
@@ -218,6 +231,12 @@ onMounted(async () => {
 const {favorites, toggle: toggleFavorite, remove: removeFavorite} = useFavorites();
 const toastMessage = ref('');
 const toastTitle = ref('');
+
+/** Listening stats and badges; a level reached while the app is open says so. */
+const {achievements, statsModal, loadingCountries, wantCountries} = useStats(listeningLedger, reached => {
+  toastTitle.value = 'New level!';
+  toastMessage.value = `${reached.name}: level ${reached.level} of ${reached.levels.length}.`;
+});
 const closeToast = () => {
   toastMessage.value = '';
   toastTitle.value = '';
@@ -265,7 +284,7 @@ const resetEverything = async () => {
   } catch (error) {
     stationsLoadingError.value = true;
   }
-  setBackdropFor(currentGenre.value);
+  setBackdropFor(currentGenre.value, currentlyPlaying.value?.tags);
 }
 
 const helpModal = ref(false)
@@ -426,6 +445,11 @@ useMediaSession(
             title="Click to turn off - T to change"
             @click="turnOffSleepTimer"
         >&middot; sleep in {{ sleepTimeLeft }}</button>
+        <button
+            class="cursor-pointer hover:underline"
+            title="Listening stats and badges (S)"
+            @click="statsModal = true"
+        >&middot; {{ achievements.total.seconds >= 60 ? formatListened(achievements.total.seconds) + ' listened' : 'stats' }}</button>
       </h1>
       <Cassete
           @open-help-modal="openHelpModal"
@@ -454,7 +478,9 @@ useMediaSession(
                         @close-modal="favoritesModalShown = false" v-if="favoritesModalShown"
                         :favorite-stations="favorites"/>
     <HelpModal v-if="helpModal" @close-modal="closeHelpModal"/>
-    <StationListModal :stations="stationListByGenre" :loading="genreLoading" @set-station="playStation"
+    <StatsModal v-if="statsModal" :achievements="achievements" :loading-countries="loadingCountries"
+                @want-countries="wantCountries" @close-modal="statsModal = false"/>
+    <StationListModal :stations="stationListByGenre" :genre="currentGenre" :loading="genreLoading" @set-station="playStation"
                       @close-modal="stationListModal = false" v-if="stationListModal"/>
     <NowPlayingModal v-if="nowPlayingModal" :now-playing="nowPlaying" :lyrics="lyrics"
                      @close-modal="nowPlayingModal = false"/>

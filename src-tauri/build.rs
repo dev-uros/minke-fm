@@ -11,6 +11,8 @@ fn main() {
             "player_stop",
             "player_set_volume",
             "player_set_sleep_timer",
+            "player_set_listening_tag",
+            "player_listening",
             // Added by the mobile plugin system for events, and ACL-gated the
             // same as any other command.
             "registerListener",

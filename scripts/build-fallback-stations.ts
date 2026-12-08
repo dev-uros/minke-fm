@@ -1,7 +1,9 @@
 /**
  * Writes src/assets/fallback-stations.json: the top stations of every catalogue
  * genre, and of every country, that were actually streaming when this ran.
- * Countries are keyed `country:<iso>`, as the app keys them (useCountries.ts).
+ * Countries are keyed `country:<iso>`, as the app keys them (useCountries.ts), and
+ * the two "Other" lists - stations with no genre, stations with no country - by
+ * their own keys (otherStations.ts).
  *
  * The app ships that file so a genre still has something to play when
  * radio-browser is down and the genre was never cached - which happened on
@@ -9,6 +11,7 @@
  * cached genre, had any stations at all.
  *
  *     npm run fallback:stations
+ *     npm run fallback:stations -- other:genre country:rs    (only these keys)
  *
  * GitHub Actions runs it every week (.github/workflows/fallback-stations.yml) and
  * commits the result; the site publishes it at /stations.json, and the app fetches
@@ -18,6 +21,7 @@
 import {readFile, writeFile} from "node:fs/promises";
 import {GENRE_CATALOGUE} from "../src/services/useGenres.ts";
 import {formatStations} from "../src/services/useStationFormat.ts";
+import {OTHER_COUNTRY, OTHER_GENRE, stationListPath} from "../src/services/otherStations.ts";
 import type {FormattedStation, Station} from "../src/types/index.ts";
 
 const OUT = new URL('../src/assets/fallback-stations.json', import.meta.url);
@@ -53,13 +57,10 @@ async function fromDirectory<T>(path: string): Promise<T> {
     throw lastError;
 }
 
-/** The most listened stations under a tag, or broadcasting from a country (`country:rs`). */
+/** The most listened stations of a list: a tag, a country (`country:rs`) or an "Other". */
 function fetchTop(key: string, limit: number): Promise<Station[]> {
     const query = new URLSearchParams({hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: String(limit)});
-    const list = key.startsWith('country:')
-        ? `bycountrycodeexact/${encodeURIComponent(key.slice('country:'.length).toUpperCase())}`
-        : `bytag/${encodeURIComponent(key)}`;
-    return fromDirectory<Station[]>(`/json/stations/${list}?${query}`);
+    return fromDirectory<Station[]>(`/json/stations/${stationListPath(key)}?${query}`);
 }
 
 /** Every country with enough stations, as the app's keys. */
@@ -129,10 +130,16 @@ async function main() {
         countries = Object.keys(previous).filter(key => key.startsWith('country:'));
     }
 
+    // Named on the command line: only those lists are rebuilt, the rest stay as they were.
+    const only = process.argv.slice(2);
+    if (only.length) Object.assign(out, previous);
+
     const lists = [
         ...GENRE_CATALOGUE.map(({name}) => ({key: name, keep: PER_GENRE, candidates: CANDIDATES})),
+        // Stations with no genre and with no country: each a full-sized list of its own.
+        ...[OTHER_GENRE, OTHER_COUNTRY].map(key => ({key, keep: PER_GENRE, candidates: CANDIDATES})),
         ...countries.map(key => ({key, keep: PER_COUNTRY, candidates: COUNTRY_CANDIDATES})),
-    ];
+    ].filter(({key}) => !only.length || only.includes(key));
     let done = 0;
 
     // Lists one after another, probes in parallel within each: the directory
@@ -162,7 +169,8 @@ async function main() {
 
     // A run that lost the directory for good part way, with no older list to fall
     // back on, would ship a thin file: better to keep the old one and fail the job.
-    const genres = Object.keys(out).filter(key => !key.startsWith('country:')).length;
+    const catalogue = new Set(GENRE_CATALOGUE.map(({name}) => name));
+    const genres = Object.keys(out).filter(key => catalogue.has(key)).length;
     if (genres < GENRE_CATALOGUE.length * 0.9) {
         console.error(`✗ only ${genres} of ${GENRE_CATALOGUE.length} genres came back; not writing.`);
         process.exit(1);
@@ -170,7 +178,7 @@ async function main() {
 
     await writeFile(OUT, JSON.stringify(out) + '\n');
     const total = Object.values(out).reduce((sum, list) => sum + list.length, 0);
-    console.log(`Wrote ${total} stations for ${genres} genres and ${Object.keys(out).length - genres} countries.`);
+    console.log(`Wrote ${total} stations for ${genres} genres and ${Object.keys(out).length - genres} countries and other lists.`);
 }
 
 await main();

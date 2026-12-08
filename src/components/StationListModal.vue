@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import {FormattedStation} from "../types";
+import {FormattedStation, Genre} from "../types";
 import {computed, ref, watch} from "vue";
 import {useRememberedScroll} from "../services/useRememberedScroll.ts";
 import {useEscapeToClose} from "../services/useEscapeToClose.ts";
 import {genreLabel} from "../services/useGenres.ts";
-import {searchBy} from "../services/search.ts";
+import {fold, searchBy} from "../services/search.ts";
+import {SEARCH_MIN_LENGTH, searchStationsByName} from "../services/useStationsApi.ts";
 
 interface Props {
   stations: FormattedStation[]
+  /** The genre being browsed: what a station found in the whole directory is filed under. */
+  genre?: Genre
   /** True while the genre is still being fetched, so an empty list can say so. */
   loading?: boolean
 }
@@ -61,16 +64,82 @@ const onScroll = () => {
   viewport.value = element.clientHeight;
 };
 
-const totalHeight = computed(() => allStations.value.length * ROW_HEIGHT);
+/**
+ * Looking for a station by name in the whole directory, not just this genre.
+ *
+ * A genre's list only has the stations carrying that tag, so a station filed
+ * somewhere unexpected - or nowhere - cannot be found by typing its name here. Once
+ * something is typed, the list ends in a row that asks the directory for it. Only on
+ * request (the row, or Enter): the directory is a volunteer service, and most
+ * searches end in this genre anyway.
+ */
+interface Everywhere {
+  status: 'loading' | 'failed' | 'done'
+  stations: FormattedStation[]
+}
+
+const everywhere = ref<Everywhere | null>(null);
+/** Guards against an answer for what was typed before landing on what is typed now. */
+let everywhereRequest = 0;
+
+const canSearchEverywhere = computed(() =>
+    fold(searchInput.value).split(' ').some(word => word.length >= SEARCH_MIN_LENGTH));
+
+watch(searchInput, () => {
+  everywhereRequest++;
+  everywhere.value = null;
+});
+
+const searchEverywhere = async () => {
+  if (!canSearchEverywhere.value || everywhere.value?.status === 'loading') return;
+  const request = ++everywhereRequest;
+  everywhere.value = {status: 'loading', stations: []};
+  try {
+    const found = await searchStationsByName(searchInput.value, props.genre ?? props.stations[0]?.type ?? '');
+    if (request !== everywhereRequest) return;
+    // What this genre already shows above is not repeated below.
+    const shown = new Set(allStations.value.map(station => station.id));
+    everywhere.value = {status: 'done', stations: found.filter(station => !shown.has(station.id))};
+  } catch {
+    if (request === everywhereRequest) everywhere.value = {status: 'failed', stations: []};
+  }
+};
+
+type Row =
+    | { kind: 'station', key: string, station: FormattedStation }
+    | { kind: 'action', key: string, text: string }
+    | { kind: 'label', key: string, text: string };
+
+/** The rows after this genre's own matches: the offer to look further, then what that found. */
+const tail = computed<Row[]>(() => {
+  if (!canSearchEverywhere.value) return [];
+  const state = everywhere.value;
+  if (!state) return [{kind: 'action', key: ':all', text: `Search all stations for \u201c${searchInput.value.trim()}\u201d`}];
+  if (state.status === 'loading') return [{kind: 'label', key: ':all', text: 'Searching all stations...'}];
+  if (state.status === 'failed') return [{kind: 'action', key: ':all', text: 'The station directory is not answering. Try again'}];
+  if (!state.stations.length) return [{kind: 'label', key: ':all', text: 'Nothing more in all stations'}];
+  return [
+    {kind: 'label', key: ':all', text: `From all stations (${state.stations.length})`},
+    ...state.stations.map((station): Row => ({kind: 'station', key: `all:${station.id}`, station}))
+  ];
+});
+
+const rowCount = computed(() => allStations.value.length + tail.value.length);
+const totalHeight = computed(() => rowCount.value * ROW_HEIGHT);
 
 const window_ = computed(() => {
+  const own = allStations.value;
   const first = Math.max(0, Math.floor(scrollTop.value / ROW_HEIGHT) - OVERSCAN);
   const count = Math.ceil(viewport.value / ROW_HEIGHT) + OVERSCAN * 2;
-  const last = Math.min(allStations.value.length, first + count);
-  return allStations.value.slice(first, last).map((station, index) => ({
-    station,
-    top: (first + index) * ROW_HEIGHT
-  }));
+  const last = Math.min(rowCount.value, first + count);
+  const rows: Array<{ row: Row, top: number }> = [];
+  for (let index = first; index < last; index++) {
+    const row: Row = index < own.length
+        ? {kind: 'station', key: own[index].id, station: own[index]}
+        : tail.value[index - own.length];
+    rows.push({row, top: index * ROW_HEIGHT});
+  }
+  return rows;
 });
 
 // Typing a query shortens the list, and a scroll position from the longer one
@@ -99,6 +168,8 @@ watch(() => allStations.value.length, () => {
             name="text"
             type="text"
             placeholder="Search radio stations..."
+            enterkeyhint="search"
+            @keydown.enter="searchEverywhere"
             @click.stop
         />
       </div>
@@ -106,19 +177,30 @@ watch(() => allStations.value.length, () => {
         <!-- Reached by opening the list straight after playing a favourite from
              a genre that has never been browsed: the stations are on their way. -->
         <p v-if="loading && allStations.length === 0" class="note">Loading stations...</p>
-        <p v-else-if="allStations.length === 0" class="note">Nothing here</p>
+        <p v-else-if="allStations.length === 0 && !everywhere" class="note">Nothing here</p>
 
         <div class="rail" :style="{ height: totalHeight + 'px' }">
-          <button
-              v-for="row in window_"
-              :key="row.station.id"
-              class="button"
-              :style="{ top: row.top + 'px' }"
-              :title="row.station.name"
-              @click="setStation(row.station)"
-          >
-            {{ row.station.name }}
-          </button>
+          <template v-for="{row, top} in window_" :key="row.key">
+            <button
+                v-if="row.kind === 'station'"
+                class="button"
+                :style="{ top: top + 'px' }"
+                :title="row.station.name"
+                @click="setStation(row.station)"
+            >
+              {{ row.station.name }}
+            </button>
+            <button
+                v-else-if="row.kind === 'action'"
+                class="button everywhere"
+                :style="{ top: top + 'px' }"
+                :title="row.text"
+                @click="searchEverywhere"
+            >
+              {{ row.text }}
+            </button>
+            <p v-else class="divider" :style="{ top: top + 'px' }">{{ row.text }}</p>
+          </template>
         </div>
       </div>
     </div>
@@ -231,6 +313,32 @@ watch(() => allStations.value.length, () => {
 .button:active {
   translate: 3px 3px;
   box-shadow: 0 0 0 #000000;
+}
+
+/* The row that looks beyond this genre: the skin's accent, as "Spin the globe" has. */
+.everywhere,
+.everywhere:hover {
+  background: var(--m-spin, #1ac2ff);
+  color: var(--m-spin-fg, #000);
+}
+
+/* A heading among the rows: the same slot as a station, without being a button. */
+.divider {
+  position: absolute;
+  left: 0;
+  right: 6px;
+  height: 34px;
+  margin: 0;
+  padding: 12px 2px 0;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--m-ink, #000);
+  opacity: 0.6;
 }
 
 .card:hover {

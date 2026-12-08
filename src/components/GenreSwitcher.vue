@@ -2,13 +2,17 @@
 import {computed, onMounted, ref} from "vue";
 import {Genre, GenreOption} from "../types";
 import {normalizeGenreInput, useGenres} from "../services/useGenres.ts";
-import {countryGenre, isCountryGenre, useCountries} from "../services/useCountries.ts";
+import {countryGenre, isCountryGenre, useCountries, type CountryOption} from "../services/useCountries.ts";
+import {OTHER_COUNTRY, OTHER_GENRE} from "../services/otherStations.ts";
+import {knownStationCount} from "../services/useStationCounts.ts";
 import {searchBy} from "../services/search.ts";
 import {useRememberedScroll} from "../services/useRememberedScroll.ts";
 import {useEscapeToClose} from "../services/useEscapeToClose.ts";
 
 interface Props {
   current: Genre;
+  /** Stations in the current genre's list right now, so its button says what the deck says. */
+  currentCount?: number;
 }
 
 const props = defineProps<Props>();
@@ -26,7 +30,8 @@ const {genres, loadCounts} = useGenres();
 const {countries, loading: countriesLoading, failed: countriesFailed, loadCountries, spin} = useCountries();
 
 /** Genres or countries; opens on whichever is playing now. */
-const tab = ref<'genres' | 'countries'>(isCountryGenre(props.current) ? 'countries' : 'genres');
+const tab = ref<'genres' | 'countries'>(
+    isCountryGenre(props.current) || props.current === OTHER_COUNTRY ? 'countries' : 'genres');
 const {container, restore} = useRememberedScroll(() => tab.value);
 
 onMounted(async () => {
@@ -54,10 +59,35 @@ const spinGlobe = () => {
 
 const search = ref('');
 
-const countryMatches = computed(() =>
-    searchBy(countries.value, search.value, option => [option.name, option.code, ...option.aliases]));
+/**
+ * Each list ends in an "Other" (otherStations.ts): the stations registered with no
+ * genre, and the ones with no country. Kept out of the catalogue and the country
+ * list themselves, which are sorted by counts the directory does not give for these,
+ * and out of "Spin the globe", which should land on a place.
+ */
+const OTHER_GENRE_OPTION: GenreOption = {
+  name: OTHER_GENRE, label: 'Other', family: 'Other', stationCount: knownStationCount(OTHER_GENRE)
+};
+const OTHER_COUNTRY_OPTION: CountryOption = {
+  code: '', name: 'Other', aliases: ['unknown', 'no country', 'none'], stationCount: knownStationCount(OTHER_COUNTRY) ?? 0
+};
 
-const matches = computed(() => searchBy(genres.value, search.value, option => [option.label, option.name]));
+const countryKey = (option: CountryOption): Genre => option.code ? countryGenre(option.code) : OTHER_COUNTRY;
+
+/**
+ * The count on a button. For the genre that is playing it is the list as it stands -
+ * dead stations dropped this session included - so it cannot differ from the deck.
+ */
+const countFor = (genre: Genre, count: number | undefined) =>
+    genre === props.current && props.currentCount ? props.currentCount : count;
+
+const countryMatches = computed(() =>
+    searchBy([...countries.value, OTHER_COUNTRY_OPTION], search.value,
+        option => [option.name, option.code, ...option.aliases]));
+
+const matches = computed(() =>
+    searchBy([...genres.value, OTHER_GENRE_OPTION], search.value,
+        option => option.name === OTHER_GENRE ? [option.label, 'no genre', 'unknown'] : [option.label, option.name]));
 
 /**
  * Any radio-browser tag is playable, so a search with no catalogue match is
@@ -120,11 +150,11 @@ const grouped = computed(() => {
               v-for="option in countryMatches"
               :key="option.code"
               class="button"
-              :class="{ 'button-current': countryGenre(option.code) === props.current }"
-              :title="option.name"
-              @click="setGenre(countryGenre(option.code))"
+              :class="{ 'button-current': countryKey(option) === props.current }"
+              :title="option.code ? option.name : 'Stations with no country listed'"
+              @click="setGenre(countryKey(option))"
           >
-            <span class="code" aria-hidden="true">{{ option.code }}</span>{{ option.name }}<span class="count">{{ option.stationCount }}</span>
+            <span class="code" aria-hidden="true">{{ option.code || '?' }}</span>{{ option.name }}<span v-if="countFor(countryKey(option), option.stationCount)" class="count">{{ countFor(countryKey(option), option.stationCount) }}</span>
           </button>
         </div>
         <p v-if="!countriesLoading && !countriesFailed && !countryMatches.length" class="family-name">No countries match</p>
@@ -143,9 +173,10 @@ const grouped = computed(() => {
                 :key="option.name"
                 class="button"
                 :class="{ 'button-current': option.name === props.current }"
+                :title="option.name === OTHER_GENRE ? 'Stations with no genre listed' : undefined"
                 @click="setGenre(option.name)"
             >
-              {{ option.label }}<span v-if="option.stationCount" class="count">{{ option.stationCount }}</span>
+              {{ option.label }}<span v-if="countFor(option.name, option.stationCount)" class="count">{{ countFor(option.name, option.stationCount) }}</span>
             </button>
           </div>
         </div>

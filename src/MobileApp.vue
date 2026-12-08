@@ -16,6 +16,8 @@ import PhoneGuide from "./components/PhoneGuide.vue";
 import StationListModal from "./components/StationListModal.vue";
 import NowPlayingModal from "./components/NowPlayingModal.vue";
 import ExitConfirmModal from "./components/ExitConfirmModal.vue";
+import StatsModal from "./components/StatsModal.vue";
+import {useStats} from "./services/useAchievements.ts";
 import {useStream} from "./services/useStream.ts";
 import {useFavorites} from "./services/useFavorites.ts";
 import {announceReady, exitApp, useAndroidBack, useCssSafeAreas} from "./services/useAndroidShell.ts";
@@ -62,6 +64,7 @@ const {
   sleepTimeLeft,
   cycleSleepTimer,
   wakeSleepTimer,
+  listeningLedger,
   unload,
   online
 } = useStream(true);
@@ -148,6 +151,12 @@ const status = computed(() => {
 
 const toastMessage = ref('');
 const toastTitle = ref('');
+
+/** Listening stats and badges; a level reached while the app is open says so. */
+const {achievements, statsModal, loadingCountries, wantCountries} = useStats(listeningLedger, reached => {
+  toastTitle.value = 'New level';
+  toastMessage.value = `${reached.name}: level ${reached.level} of ${reached.levels.length}`;
+});
 const closeToast = () => {
   toastMessage.value = '';
   toastTitle.value = '';
@@ -259,6 +268,10 @@ const reset = () => void resetAll();
       <!-- The cassette has its own "?" on the deck; the other decks have none, so the
            guide sits here, beside the skins. -->
       <button v-if="skinnedPlayer" class="help-button" aria-label="How it works" @click="helpModal = true">?</button>
+      <!-- Listening stats and badges. One place over when the guide's "?" is there. -->
+      <button class="stats-button" :class="{ shifted: skinnedPlayer }" aria-label="Listening stats" @click="statsModal = true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-2.6L17 22l-1.5-8"/></svg>
+      </button>
       <button class="sleep-timer" :class="{ on: sleepTimeLeft }" @click="tapSleepTimer">
         &#9790;<span v-if="sleepTimeLeft"> {{ sleepTimeLeft }}</span>
       </button>
@@ -350,14 +363,16 @@ const reset = () => void resetAll();
     <FavoritesListModal v-if="favoritesModal" :favorite-stations="favorites"
                         @set-station="playStation" @remove-station="dropFavorite"
                         @close-modal="favoritesModal = false"/>
-    <StationListModal v-if="stationListModal" :stations="stationListByGenre" :loading="genreLoading"
+    <StationListModal v-if="stationListModal" :stations="stationListByGenre" :genre="currentGenre" :loading="genreLoading"
                       @set-station="playStation" @close-modal="stationListModal = false"/>
     <NowPlayingModal v-if="nowPlayingModal" :now-playing="nowPlaying" :lyrics="lyrics"
                      @close-modal="nowPlayingModal = false"/>
     <PhoneGuide v-if="helpModal" @close-modal="helpModal = false"/>
-    <GenreSwitcher v-if="genreModal" :current="currentGenre" @set-genre="pickGenre"
+    <GenreSwitcher v-if="genreModal" :current="currentGenre" :current-count="stationsCount" @set-genre="pickGenre"
                    @close-modal="genreModal = false"/>
     <ThemePicker v-if="themeModal" @close-modal="themeModal = false"/>
+    <StatsModal v-if="statsModal" :achievements="achievements" :loading-countries="loadingCountries"
+                @want-countries="wantCountries" @close-modal="statsModal = false"/>
     <ExitConfirmModal v-if="exitConfirm" @close-modal="exitConfirm = false" @confirm="confirmExit"/>
   </div>
 </template>
@@ -614,6 +629,33 @@ const reset = () => void resetAll();
   line-height: 36px;
   color: var(--s-dim, rgba(255, 253, 208, 0.35));
   cursor: pointer;
+}
+
+.stats-button {
+  position: absolute;
+  top: 8px;
+  left: 44px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  background: none;
+  border: none;
+  color: var(--s-dim, rgba(255, 253, 208, 0.35));
+  cursor: pointer;
+}
+
+.stats-button.shifted {
+  left: 80px;
+}
+
+.stats-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 
 .help-button {

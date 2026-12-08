@@ -59,6 +59,8 @@ export function formatStations(stations: Station[], type: Genre): FormattedStati
             urlResolved: station.url_resolved,
             country: station.country,
             state: station.state,
+            ...(station.tags ? {tags: station.tags} : {}),
+            ...(station.countrycode ? {countryCode: station.countrycode.toUpperCase()} : {}),
             type
         });
     }

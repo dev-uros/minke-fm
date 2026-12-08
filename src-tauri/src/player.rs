@@ -39,6 +39,12 @@ struct SleepRequest {
     duration_ms: u64,
 }
 
+/// Matches `TagArgs` in both native plugins.
+#[derive(Serialize)]
+struct TagRequest {
+    tag: String,
+}
+
 #[derive(Deserialize)]
 struct Empty {}
 
@@ -107,6 +113,27 @@ async fn player_set_sleep_timer(
     player.call("setSleepTimer", SleepRequest { duration_ms })
 }
 
+/// What the playing station's listening time counts towards - a genre and a
+/// country, as the page files them (`useListening.ts`). The counting is native
+/// for the reason the sleep timer is: it has to go on with the screen locked.
+#[tauri::command]
+async fn player_set_listening_tag(
+    tag: String,
+    player: tauri::State<'_, Player>,
+) -> Result<(), String> {
+    player.call("setListeningTag", TagRequest { tag })
+}
+
+/// Seconds listened per tag, as the native side has counted them:
+/// `{ "entries": { "rock|DE": 1234.5 } }`.
+#[tauri::command]
+async fn player_listening(player: tauri::State<'_, Player>) -> Result<serde_json::Value, String> {
+    player
+        .0
+        .run_mobile_plugin::<serde_json::Value>("listening", ())
+        .map_err(|error| error.to_string())
+}
+
 #[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_player);
 
@@ -123,7 +150,9 @@ pub fn init() -> TauriPlugin<Wry> {
             player_resume,
             player_stop,
             player_set_volume,
-            player_set_sleep_timer
+            player_set_sleep_timer,
+            player_set_listening_tag,
+            player_listening
         ])
         .setup(|app: &AppHandle<Wry>, api| {
             // Both halves live in the app itself rather than a separate plugin

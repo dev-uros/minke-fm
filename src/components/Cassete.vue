@@ -186,7 +186,7 @@ const openStationListModal = () => {
          and the modal came out clipped. On desktop nothing is zoomed and this
          changes nothing. -->
     <Teleport to="body">
-      <GenreSwitcher :current="currentGenre" @set-genre="setGenre" @close-modal="closeGenreSwitcherModal"
+      <GenreSwitcher :current="currentGenre" :current-count="stationCount" @set-genre="setGenre" @close-modal="closeGenreSwitcherModal"
                      v-if="switchGenreModal"/>
     </Teleport>
   </div>

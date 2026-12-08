@@ -17,6 +17,11 @@ const played = vi.hoisted(() => [] as Array<{id: string}>);
 
 vi.mock("./useStationsApi.ts", () => api);
 vi.mock("@tauri-apps/api/core", () => ({invoke: () => Promise.reject(new Error('no tauri'))}));
+// These stations have no country code; looking one up would go to the real directory.
+vi.mock("./useListening.ts", async original => ({
+    ...(await original<typeof import("./useListening.ts")>()),
+    lookUpCountryCode: async () => ''
+}));
 vi.mock("./useNowPlaying.ts", () => ({
     useNowPlaying: () => ({
         nowPlaying: ref(null), lyrics: ref(null), stationHasMetadata: ref(false),

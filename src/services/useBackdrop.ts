@@ -1,6 +1,8 @@
 import {shallowRef} from "vue";
 import {Genre} from "../types";
 import {Backdrop, pickBackdrop} from "../backdrops";
+import {OTHER_COUNTRY, OTHER_GENRE} from "./otherStations.ts";
+import {isCountryGenre} from "./useCountries.ts";
 
 /**
  * Picks the animated backdrop for a genre.
@@ -40,9 +42,35 @@ const RULES: Array<[scene: string, words: string[]]> = [
     ['ambient', ['ambient', 'new age', 'nature', 'drone', 'experimental', 'minimal']]
 ];
 
-export function sceneForGenre(genre: Genre | undefined): string {
-    if (!genre) return 'lofi';
+/**
+ * A place says nothing about the music: under a country, or under the stations with
+ * no country, the backdrop goes by the station that is playing instead.
+ */
+export const backdropFollowsStation = (genre: Genre | undefined) =>
+    !!genre && (isCountryGenre(genre) || genre === OTHER_COUNTRY);
 
+/**
+ * The scene for a genre. `tags` are the playing station's own (comma separated),
+ * and only matter where the genre is a place: the first tag that belongs to a scene
+ * decides, and a station with none that do gets the radio scenes of "other". It
+ * used to be the key itself that was matched, so every country - "country:rs" -
+ * showed barns and prairies.
+ */
+export function sceneForGenre(genre: Genre | undefined, tags?: string): string {
+    if (!genre) return 'lofi';
+    // The stations with no genre: nothing to go by at all.
+    if (genre === OTHER_GENRE) return 'other';
+    if (backdropFollowsStation(genre)) {
+        for (const tag of (tags ?? '').split(',')) {
+            const scene = matchScene(tag.trim());
+            if (scene) return scene;
+        }
+        return 'other';
+    }
+    return matchScene(genre) ?? 'lofi';
+}
+
+function matchScene(genre: string): string | null {
     const name = genre.toLowerCase();
     // Whole-word matching, because substrings lie: "dance" sits inside
     // "dancehall" and "dub" inside "dubstep", and both sent genres to the
@@ -56,16 +84,28 @@ export function sceneForGenre(genre: Genre | undefined): string {
         if (hit) return scene;
     }
 
-    return 'lofi';
+    return null;
 }
 
 export function useBackdrop() {
-    const backdrop = shallowRef<Backdrop | null>(pickBackdrop('lofi', null));
+    let scene = 'lofi';
+    const backdrop = shallowRef<Backdrop | null>(pickBackdrop(scene, null));
 
     /** Shows a backdrop for the genre; called again for the same genre, it moves to another one. */
-    const setGenre = (genre: Genre | undefined) => {
-        backdrop.value = pickBackdrop(sceneForGenre(genre), backdrop.value);
+    const setGenre = (genre: Genre | undefined, tags?: string) => {
+        scene = sceneForGenre(genre, tags);
+        backdrop.value = pickBackdrop(scene, backdrop.value);
     };
 
-    return {backdrop, setGenre};
+    /**
+     * Keeps the backdrop in step with what is playing, without being asked: a
+     * favourite from another genre, the next station of a country. Changes the
+     * picture only when the scene does, so stepping through stations of one kind
+     * leaves it alone.
+     */
+    const follow = (genre: Genre | undefined, tags?: string) => {
+        if (sceneForGenre(genre, tags) !== scene) setGenre(genre, tags);
+    };
+
+    return {backdrop, setGenre, follow};
 }

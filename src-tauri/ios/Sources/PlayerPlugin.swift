@@ -22,6 +22,11 @@ struct SleepArgs: Decodable {
   let durationMs: Double
 }
 
+struct TagArgs: Decodable {
+  /// What the playing station's listening time counts towards.
+  let tag: String
+}
+
 /// The iOS player, answering the same commands and raising the same events as
 /// `PlayerPlugin.kt` + `PlaybackService.kt` on Android, so `useNativePlayer.ts`
 /// cannot tell the two apart.
@@ -69,6 +74,14 @@ class PlayerPlugin: Plugin, AVPlayerItemMetadataOutputPushDelegate {
   /// The volume before the fade began, to put back afterwards; nil until then.
   private var volumeBeforeFade: Float?
 
+  /// Seconds listened, per tag. See "Listening time" below.
+  private var listened: [String: Double] = [:]
+  private var listeningTag = ""
+  private var audible = false
+  private var audibleSince = Date()
+  private var listeningUnsaved = false
+  private var listeningTimer: Timer?
+
   private let network = NWPathMonitor()
   private var networkUp = true
   private var statusObservation: NSKeyValueObservation?
@@ -98,6 +111,7 @@ class PlayerPlugin: Plugin, AVPlayerItemMetadataOutputPushDelegate {
 
     setUpRemoteCommands()
     watchNetwork()
+    loadListening()
 
   }
 
@@ -191,7 +205,33 @@ class PlayerPlugin: Plugin, AVPlayerItemMetadataOutputPushDelegate {
       } else {
         self.player.volume = args.volume
       }
+      // Turned down to nothing is not listening.
+      self.syncListening()
       invoke.resolve()
+    }
+  }
+
+  /// What the station now playing counts towards: a genre and a country, as
+  /// the page files them.
+  @objc public func setListeningTag(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(TagArgs.self)
+    DispatchQueue.main.async {
+      if args.tag != self.listeningTag {
+        self.syncListening()
+        self.listeningTag = args.tag
+        self.listeningUnsaved = true
+        self.saveListening()
+      }
+      invoke.resolve()
+    }
+  }
+
+  /// Seconds listened per tag, up to this moment.
+  @objc public func listening(_ invoke: Invoke) {
+    DispatchQueue.main.async {
+      self.syncListening()
+      let answer: JsonObject = ["entries": self.listened]
+      invoke.resolve(answer)
     }
   }
 
@@ -286,6 +326,8 @@ class PlayerPlugin: Plugin, AVPlayerItemMetadataOutputPushDelegate {
     }
     updateNowPlaying()
     reportState()
+    // Sound started or stopped: the listening time turns on or off with it.
+    syncListening()
   }
 
   @objc private func itemFailed(_ note: Notification) {
@@ -599,7 +641,94 @@ class PlayerPlugin: Plugin, AVPlayerItemMetadataOutputPushDelegate {
     if cancelSleep() { trigger("sleep", data: ["paused": false]) }
   }
 
+  // MARK: - Listening time
+
+  /*
+   * How long the radio has actually been listened to, per tag. A tag is whatever
+   * the page says the playing station counts towards ("rock|DE") and means
+   * nothing here; the page adds them up (src/services/useListening.ts).
+   *
+   * Counted here for the reason the sleep timer is: the page's timers stop with
+   * the screen locked, and the app itself keeps running while it plays. Only
+   * audible time counts - AVPlayer really playing, its volume and the phone's
+   * both above nothing. Time is taken from the clock between one look and the
+   * next, and written out each time a minute fills and whenever the sound stops
+   * or the tag changes. The same as ListeningLedger.kt on Android.
+   */
+  private func loadListening() {
+    let defaults = UserDefaults.standard
+    listeningTag = defaults.string(forKey: PlayerPlugin.listeningTagKey) ?? ""
+    if let saved = defaults.dictionary(forKey: PlayerPlugin.listeningKey) {
+      for (tag, value) in saved {
+        if let seconds = value as? Double { listened[tag] = seconds }
+      }
+    }
+  }
+
+  private func saveListening() {
+    guard listeningUnsaved else { return }
+    listeningUnsaved = false
+    let defaults = UserDefaults.standard
+    defaults.set(listened, forKey: PlayerPlugin.listeningKey)
+    defaults.set(listeningTag, forKey: PlayerPlugin.listeningTagKey)
+  }
+
+  private func isAudible() -> Bool {
+    return player.timeControlStatus == .playing && player.volume > 0
+      && AVAudioSession.sharedInstance().outputVolume > 0
+  }
+
+  /// Credits the time since the last look, if there was sound through it, and
+  /// looks again. Called whenever anything that decides audibility changes, and
+  /// on a slow tick in between.
+  private func syncListening() {
+    let now = Date()
+    if audible && !listeningTag.isEmpty {
+      let stretch = min(max(now.timeIntervalSince(audibleSince), 0), PlayerPlugin.listeningMaxStretch)
+      if stretch > 0 {
+        let before = listened[listeningTag] ?? 0
+        let after = before + stretch
+        listened[listeningTag] = after
+        listeningUnsaved = true
+        if floor(after / 60) > floor(before / 60) {
+          saveListening()
+          trigger("listening", data: ["tag": listeningTag, "seconds": after])
+        }
+      }
+    }
+
+    let was = audible
+    audible = isAudible()
+    audibleSince = now
+    // The sound stopped: what was heard is written down now.
+    if was && !audible { saveListening() }
+
+    // Keep looking for as long as it plays, heard or not: the volume buttons
+    // announce nothing, so a phone turned back up from zero is only noticed by
+    // looking.
+    if player.timeControlStatus == .playing {
+      if listeningTimer == nil {
+        let timer = Timer(timeInterval: PlayerPlugin.listeningTick, repeats: true) { [weak self] _ in
+          self?.syncListening()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        listeningTimer = timer
+      }
+    } else {
+      listeningTimer?.invalidate()
+      listeningTimer = nil
+    }
+  }
+
   // MARK: - Constants
+
+  private static let listeningKey = "listening.ledger"
+  private static let listeningTagKey = "listening.tag"
+  /// How often to look while there is sound: this is how late a phone muted by
+  /// its volume buttons is noticed.
+  private static let listeningTick: TimeInterval = 10
+  /// No stretch between two looks is believed to be longer than this.
+  private static let listeningMaxStretch: TimeInterval = 300
 
   /// Waiting on a first connect - every second here is silence while hunting
   /// for a station that works. Matches the Android service.

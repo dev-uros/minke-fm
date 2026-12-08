@@ -1,6 +1,8 @@
 import {ref, type Ref} from "vue";
 import type {Genre, GenreOption} from "../types";
 import {countryCodeOf, countryName, isCountryGenre} from "./useCountries.ts";
+import {isOther} from "./otherStations.ts";
+import {knownStationCount} from "./useStationCounts.ts";
 
 /**
  * The browsable genre catalogue.
@@ -110,10 +112,12 @@ const label = (name: string) =>
 /**
  * What the deck and the lock screen call the current genre. A tag is shown as it is
  * (each deck styles it its own way); a country (useCountries.ts) by its name, "Serbia",
- * never by its key, "country:rs".
+ * never by its key, "country:rs". Both "Other" lists (otherStations.ts) read the same.
  */
-export const genreLabel = (genre: Genre): string =>
-    isCountryGenre(genre) ? countryName(countryCodeOf(genre)) : genre;
+export const genreLabel = (genre: Genre): string => {
+    if (isOther(genre)) return 'other';
+    return isCountryGenre(genre) ? countryName(countryCodeOf(genre)) : genre;
+};
 
 export const GENRE_CATALOGUE: GenreOption[] = CATALOGUE.flatMap(([family, genres]) =>
     genres.map(name => ({name, label: label(name), family}))
@@ -166,7 +170,9 @@ export function useGenres() {
 
     const applyCounts = (counts: Record<string, number>) => {
         genres.value = GENRE_CATALOGUE
-            .map(option => ({...option, stationCount: counts[option.name]}))
+            // The real number where the genre has been loaded (useStationCounts.ts);
+            // the directory's count for the exact tag, which runs low, until then.
+            .map(option => ({...option, stationCount: knownStationCount(option.name) ?? counts[option.name]}))
             // A genre the directory has never heard of is not worth offering,
             // but one it simply did not index stays - the count is only a hint.
             .sort((a, b) => (b.stationCount ?? 0) - (a.stationCount ?? 0));

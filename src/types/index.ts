@@ -45,6 +45,18 @@ export interface FormattedStation {
     urlResolved: string,
     country: string,
     state: string,
+    /**
+     * The station's own tags, comma separated, as the directory lists them. Under a
+     * country they are the only clue to what it plays, which is what the backdrop
+     * goes by there. Missing on stations saved before this was kept.
+     */
+    tags?: string,
+    /**
+     * Two-letter code of the country it broadcasts from, where the directory has
+     * one. Listening time is counted per country by this. Missing on stations
+     * saved before it was kept.
+     */
+    countryCode?: string,
     /** The genre this station was found under. */
     type: Genre
 }

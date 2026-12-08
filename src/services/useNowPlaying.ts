@@ -61,6 +61,31 @@ const PLACEHOLDER_NAMES = new Set([
     'default', 'radio', 'stream', 'mystation', 'icecast', 'shoutcast'
 ]);
 
+/**
+ * What stations call an advert when they announce one in place of a song: Yurd FM
+ * sent "Reklam - Yerləşdirmək üçün (+994) ..." between tracks. Matched against the
+ * whole artist or the whole song, never part of one.
+ */
+const ADVERT_WORDS = new Set([
+    'reklam', 'reklama', 'reklame', 'reklami', 'werbung', 'advert', 'advertisement',
+    'advertising', 'commercial', 'commercials', 'commercialbreak', 'adbreak',
+    'publicidad', 'publicite', 'pubblicita', 'publicidade'
+]);
+
+const withoutAccents = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * A phone number written the international way, "(+994) 12 345 67 89": how to
+ * reach the station, never a song. Bare digits are left alone - "867-5309/Jenny"
+ * is a real title.
+ */
+const PHONE_NUMBER = /\(?\+\d{1,3}\)?[\s.-]*\d[\d\s.-]{4,}/;
+
+const isAdvert = (artist: string, song: string) =>
+    PHONE_NUMBER.test(artist) || PHONE_NUMBER.test(song)
+    || ADVERT_WORDS.has(normalize(withoutAccents(artist)))
+    || ADVERT_WORDS.has(normalize(withoutAccents(song)));
+
 export function classifyTitle(
     title: string,
     icyName: string | null,
@@ -75,6 +100,7 @@ export function classifyTitle(
     const artist = clean.slice(0, separator).trim();
     const song = clean.slice(separator + 3).trim();
     if (!artist || !song) return null;
+    if (isAdvert(artist, song)) return null;
 
     const parts = [normalize(artist), normalize(song)];
 

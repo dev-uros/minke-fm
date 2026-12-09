@@ -27,8 +27,8 @@ export const APP_STORE_ID = '6827227577'
  * Linux packages, attached to a GitHub release by .github/workflows/linux.yml. A new
  * Linux build is a new tag, and LINUX_RELEASE and LINUX_VERSION move with it.
  */
-const LINUX_RELEASE = 'linux-v1.1.0'
-const LINUX_VERSION = '1.1.0'
+const LINUX_RELEASE = 'linux-v1.1.1'
+const LINUX_VERSION = '1.1.1'
 const RELEASES = 'https://github.com/dev-uros/minke-fm/releases'
 export const LINUX = {
   deb: `${RELEASES}/download/${LINUX_RELEASE}/MinkeFM_${LINUX_VERSION}_amd64.deb`,
@@ -42,8 +42,8 @@ export const LINUX = {
  * The Windows installer, attached to a GitHub release by .github/workflows/windows.yml.
  * As with Linux, a new build is a new tag and both values move with it.
  */
-const WINDOWS_RELEASE = 'windows-v1.1.0'
-const WINDOWS_VERSION = '1.1.0'
+const WINDOWS_RELEASE = 'windows-v1.1.1'
+const WINDOWS_VERSION = '1.1.1'
 export const WINDOWS = {
   setup: `${RELEASES}/download/${WINDOWS_RELEASE}/MinkeFM_${WINDOWS_VERSION}_x64-setup.exe`,
 }

@@ -1,6 +1,6 @@
 [package]
 name = "minke-fm"
-version = "1.1.0"
+version = "1.1.1"
 description = "Internet radio by genre and country"
 authors = ["Fifth Guild"]
 edition = "2021"

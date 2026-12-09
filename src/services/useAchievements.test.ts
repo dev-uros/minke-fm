@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from "vitest";
 import {
-    buildAchievements, formatLevel, formatListened, genreMark, LEVELS, noteReached, TOTAL_LEVELS
+    buildAchievements, familyOf, formatLevel, formatListened, genreMark, groupByFamily, LEVELS, noteReached,
+    TOTAL_LEVELS
 } from "./useAchievements.ts";
 import {GENRE_CATALOGUE} from "./useGenres.ts";
 
@@ -39,6 +40,25 @@ describe('badges', () => {
         const set = buildAchievements({'shibuya kei|XK': 1900}, ['RS']);
         expect(set.genres[0]).toMatchObject({key: 'shibuya kei', name: 'Shibuya Kei', mark: 'SK', level: 1});
         expect(set.countries[0]).toMatchObject({key: 'country:xk', mark: 'XK', level: 1});
+    });
+
+    it('files every genre under a family, typed ones by the genre they contain', () => {
+        expect(familyOf('classic rock')).toBe('Rock');
+        expect(familyOf('melodic death metal')).toBe('Metal');
+        expect(familyOf('shibuya kei')).toBe('Other');
+        expect(familyOf('other:genre')).toBe('Other');
+    });
+
+    it('groups the genres into sections, the listened families first', () => {
+        const set = buildAchievements({'jazz|': 5 * H, 'blues|': 600, 'rock|': H, 'shibuya kei|': 60}, []);
+        const sections = groupByFamily(set.genres);
+
+        expect(sections.slice(0, 3).map(s => s.name)).toEqual(['Jazz & Blues', 'Rock', 'Other']);
+        expect(sections[0].started).toBe(2);
+        expect(sections[0].items.slice(0, 2).map(g => g.key)).toEqual(['jazz', 'blues']);
+        // Untouched families keep the catalogue's order behind them.
+        expect(sections[3].name).toBe('Chill');
+        expect(sections.flatMap(s => s.items)).toHaveLength(set.genres.length);
     });
 
     it('is finished at the last level', () => {

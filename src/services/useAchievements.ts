@@ -39,8 +39,10 @@ export interface Achievement {
     key: string;
     kind: AchievementKind;
     name: string;
-    /** What the badge itself shows: a country's code, a genre's initials. */
+    /** A short text for it: a country's code (which is also its flag), a genre's initials. */
     mark: string;
+    /** For a genre, the family it is listed under ("Rock"); "Other" when it has none. */
+    family?: string;
     seconds: number;
     /** Levels reached, 0 to 5. */
     level: number;
@@ -83,6 +85,52 @@ export function formatListened(seconds: number): string {
 export const formatLevel = (seconds: number) =>
     seconds < HOUR ? `${Math.round(seconds / MINUTE)} min` : `${Math.round(seconds / HOUR)} h`;
 
+/** The family for stamps that belong to none: "Other" itself, and genres typed by hand. */
+export const OTHER_FAMILY = 'Other';
+
+const FAMILY_BY_GENRE = new Map<Genre, string>(GENRE_CATALOGUE.map(option => [option.name, option.family]));
+
+/**
+ * The family a genre is listed under. One typed by hand takes the family of the
+ * longest catalogue genre its name contains ("melodic death metal" is Metal), so
+ * it lands in a section that makes sense, and "Other" when it contains none.
+ */
+export function familyOf(key: Genre): string {
+    const own = FAMILY_BY_GENRE.get(key);
+    if (own) return own;
+    if (key === OTHER_GENRE) return OTHER_FAMILY;
+    let best = '';
+    for (const name of FAMILY_BY_GENRE.keys()) {
+        if (name.length > best.length && ` ${key} `.includes(` ${name} `)) best = name;
+    }
+    return best ? FAMILY_BY_GENRE.get(best)! : OTHER_FAMILY;
+}
+
+export interface AchievementFamily {
+    name: string;
+    items: Achievement[];
+    /** How many of them have been listened to at all. */
+    started: number;
+}
+
+/**
+ * The genres' stamps as sections, one per family. Families with listening come
+ * first, most listened first; the rest follow in the catalogue's order, "Other"
+ * last. Inside a section the order given is kept, which is most listened first.
+ */
+export function groupByFamily(genres: Achievement[]): AchievementFamily[] {
+    const order = [...new Set(GENRE_CATALOGUE.map(option => option.family)), OTHER_FAMILY];
+    const groups = new Map<string, Achievement[]>(order.map(name => [name, []]));
+    for (const item of genres) groups.get(item.family ?? OTHER_FAMILY)?.push(item);
+
+    const seconds = (items: Achievement[]) => items.reduce((sum, item) => sum + item.seconds, 0);
+    return order
+        .map((name, index) => ({name, index, items: groups.get(name)!}))
+        .filter(group => group.items.length)
+        .sort((a, b) => seconds(b.items) - seconds(a.items) || a.index - b.index)
+        .map(({name, items}) => ({name, items, started: items.filter(item => item.seconds > 0).length}));
+}
+
 export interface AchievementSet {
     total: Achievement;
     genres: Achievement[];
@@ -105,9 +153,14 @@ export function buildAchievements(
 ): AchievementSet {
     const stats = listeningStats(ledger);
 
-    const make = (key: string, kind: AchievementKind, name: string, mark: string, seconds: number): Achievement => {
+    const make = (
+        key: string, kind: AchievementKind, name: string, mark: string, seconds: number, family?: string
+    ): Achievement => {
         const levels = kind === 'total' ? TOTAL_LEVELS : LEVELS;
-        return {key, kind, name, mark, seconds, levels, ...measure(seconds, levels), reachedAt: reached[key] ?? []};
+        return {
+            key, kind, name, mark, seconds, levels, ...measure(seconds, levels),
+            reachedAt: reached[key] ?? [], ...(family ? {family} : {})
+        };
     };
 
     const byTime = (list: Achievement[]) =>
@@ -119,7 +172,8 @@ export function buildAchievements(
     genreKeys.set(OTHER_GENRE, 'Other');
     for (const key of Object.keys(stats.genres)) if (!genreKeys.has(key)) genreKeys.set(key, titled(key));
     const genres = [...genreKeys].map(([key, label]) =>
-        make(key, 'genre', label, key === OTHER_GENRE ? '?' : genreMark(label), stats.genres[key] ?? 0));
+        make(key, 'genre', label, key === OTHER_GENRE ? '?' : genreMark(label), stats.genres[key] ?? 0,
+            familyOf(key)));
 
     const countryKeys = new Set<Genre>(countryCodes.map(code => countryGenre(code)));
     countryKeys.add(OTHER_COUNTRY);

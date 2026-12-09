@@ -1,5 +1,10 @@
 MinkeFM for Windows 10 and 11 (64-bit). Download `MinkeFM_*_x64-setup.exe` and run it.
 
+**New in 1.1.1**
+
+- Listening badges are now round stamps: a flag for every country, an icon for every family of genres.
+- Genres in the stats window (press S) are grouped: Rock and everything under it, Jazz & Blues, and so on.
+
 **New in 1.1.0**
 
 - "Other" under Genres and Countries: thousands of stations that had no tag or no country.

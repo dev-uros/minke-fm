@@ -3,13 +3,15 @@ import {computed, onMounted, ref} from "vue";
 import AchievementBadge from "./AchievementBadge.vue";
 import {useEscapeToClose} from "../services/useEscapeToClose.ts";
 import {
-  formatLevel, formatListened, type Achievement, type AchievementSet
+  formatLevel, formatListened, groupByFamily, type Achievement, type AchievementSet
 } from "../services/useAchievements.ts";
 
 /**
  * Listening stats: how long the radio has been on in all, and a badge for every
- * genre and every country with how far along each is. Tapping one opens what it
- * takes: the levels, which are reached and when, and how much is left to the next.
+ * genre and every country with how far along each is. The genres come in sections,
+ * one per family (Rock and everything under it), the countries as one list. Tapping
+ * a badge opens what it takes: the levels, which are reached and when, and how much
+ * is left to the next.
  */
 const props = defineProps<{
   achievements: AchievementSet
@@ -36,6 +38,10 @@ useEscapeToClose(() => {
 onMounted(() => emit('wantCountries'));
 
 const list = computed(() => tab.value === 'genres' ? props.achievements.genres : props.achievements.countries);
+/** The list as sections: the genres' families, or the countries as a single one with no heading. */
+const sections = computed(() => tab.value === 'genres'
+    ? groupByFamily(props.achievements.genres)
+    : [{name: '', items: props.achievements.countries, started: 0}]);
 const started = (items: Achievement[]) => items.filter(item => item.seconds > 0).length;
 const levels = (items: Achievement[]) => items.reduce((sum, item) => sum + item.level, 0);
 
@@ -93,14 +99,20 @@ const kindLine = (item: Achievement) =>
           {{ levels(list) }} levels reached &middot; counted while the radio is actually heard
           <span v-if="tab === 'countries' && loadingCountries"> &middot; loading countries...</span>
         </p>
-        <div class="grid">
-          <button v-for="item in list" :key="item.key" class="tile" :title="item.name" @click="open = item">
-            <AchievementBadge :achievement="item"/>
-            <span class="tile-name">{{ item.name }}</span>
-            <span class="bar"><i :style="{ width: percent(item.progress) }"></i></span>
-            <span class="tile-time">{{ item.seconds > 0 ? formatListened(item.seconds) : '—' }}</span>
-          </button>
-        </div>
+        <section v-for="section in sections" :key="section.name">
+          <h3 v-if="section.name" class="family-head">
+            <span>{{ section.name }}</span>
+            <span class="family-tally">{{ section.started }} / {{ section.items.length }}</span>
+          </h3>
+          <div class="grid">
+            <button v-for="item in section.items" :key="item.key" class="tile" :title="item.name" @click="open = item">
+              <AchievementBadge :achievement="item"/>
+              <span class="tile-name">{{ item.name }}</span>
+              <span class="bar"><i :style="{ width: percent(item.progress) }"></i></span>
+              <span class="tile-time">{{ item.seconds > 0 ? formatListened(item.seconds) : '—' }}</span>
+            </button>
+          </div>
+        </section>
       </div>
 
       <!-- The details: over the list, inside the same window. -->
@@ -205,6 +217,17 @@ button {
   cursor: pointer;
 }
 
+/* The stamp for all listening sits on the header, not on the card: tell it what a
+   finished stamp is struck in here, and what is behind it. */
+.total {
+  --ach-done-ctx: var(--m-hi, #a8200a);
+  --ach-paper-ctx: var(--m-head, #fff);
+}
+
+html[data-skin="lcd"] .total {
+  --ach-done-ctx: currentColor;
+}
+
 .total-text {
   display: flex;
   flex-direction: column;
@@ -300,11 +323,30 @@ html[data-skin="lcd"] .tally {
   margin: 0 4px 10px;
 }
 
+/* A family of genres: its name, a rule, and how many of it have been heard. */
+.family-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 4px 10px;
+  padding-bottom: 4px;
+  border-bottom: var(--m-bw, 3px) solid var(--m-line, #000);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.family-tally {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 14px 6px;
-  padding: 0 2px 8px;
+  padding: 0 2px 14px;
 }
 
 .tile {
@@ -322,7 +364,7 @@ html[data-skin="lcd"] .tally {
 }
 
 .tile .bar {
-  width: 52px;
+  width: 56px;
   height: 4px;
 }
 

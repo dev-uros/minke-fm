@@ -315,9 +315,6 @@ const reset = () => void resetAll();
           <button class="star" :class="{ on: isFavorite(currentlyPlaying) }" @click="saveCurrent">
             {{ isFavorite(currentlyPlaying) ? '★' : '☆' }}
           </button>
-          <button class="send-station" aria-label="Share this station" @click="shareStation(currentlyPlaying)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg>
-          </button>
         </p>
 
         <p v-if="nowPlaying" class="track" @click="nowPlayingModal = true">
@@ -327,6 +324,12 @@ const reset = () => void resetAll();
         <p v-else-if="!nowPlaying" class="album">
           {{ currentlyPlaying.country || currentGenreLabel }}
         </p>
+
+        <!-- On a row of its own under the text, in the middle: beside the star it was
+             one slip of the thumb from saving a station instead of sending it. -->
+        <button class="send-station" aria-label="Share this station" @click="shareStation(currentlyPlaying)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v8h14v-8"/></svg>
+        </button>
       </template>
 
       <p v-if="genreLoading" class="album">Loading {{ currentGenreLabel }}...</p>
@@ -576,12 +579,15 @@ const reset = () => void resetAll();
   cursor: pointer;
 }
 
-/* Beside the star: sends the station that is playing to someone. */
+/* Under the text, centred: sends the station that is playing to someone. The box
+   is a full touch target; the negative margin takes back most of the column's gap
+   so the row costs the panel little height. */
 .send-station {
   flex: none;
-  width: 20px;
-  height: 20px;
-  padding: 0;
+  width: 44px;
+  height: 36px;
+  margin: -6px 0 -8px;
+  padding: 8px 12px;
   background: none;
   border: none;
   color: var(--s-dim, rgba(255, 253, 208, 0.45));

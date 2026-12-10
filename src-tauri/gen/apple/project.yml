@@ -53,6 +53,11 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
         # Portrait-only on iPad is only accepted for full-screen apps.
         UIRequiresFullScreen: true
+        # The UIScene life cycle: iOS 27 refuses to launch an app built with the
+        # iOS 27 SDK without it. tao (0.38 and later) installs its own scene
+        # delegate when the system asks; the manifest only has to be there.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
         # Only HTTPS from the system, so no export compliance paperwork.
         ITSAppUsesNonExemptEncryption: false
         # Keeps the radio playing with the app in the background or locked.

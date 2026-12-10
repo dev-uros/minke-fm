@@ -101,10 +101,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
 
     TrayIconBuilder::with_id("minke-tray")
-        .icon(icon)
+        // Template mode makes macOS recolour it for a light or dark menu bar;
+        // elsewhere this is the plain icon.
+        .icon_templated(icon)
         .tooltip("MinkeFM")
-        // Template mode makes macOS recolour it for a light or dark menu bar.
-        .icon_as_template(true)
         // No menu: the click opens the panel instead.
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
